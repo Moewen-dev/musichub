@@ -1,0 +1,139 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app/app_services.dart';
+import 'screens/placeholder_screen.dart';
+import 'screens/settings_screen.dart';
+
+/// Ab dieser Breite: Desktop-Layout mit Seitenleiste, darunter Menü.
+const double kWideLayoutBreakpoint = 840;
+
+class _Destination {
+  const _Destination(this.label, this.icon, this.selectedIcon);
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+const _destinations = [
+  _Destination('Bibliothek', Icons.library_music_outlined, Icons.library_music),
+  _Destination('Playlists', Icons.queue_music_outlined, Icons.queue_music),
+  _Destination('Prüfliste', Icons.fact_check_outlined, Icons.fact_check),
+  _Destination('Sync', Icons.sync_outlined, Icons.sync),
+  _Destination('Statistiken', Icons.insights_outlined, Icons.insights),
+  _Destination('Einstellungen', Icons.settings_outlined, Icons.settings),
+];
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.services});
+
+  final AppServices services;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  int _index = 0;
+
+  Widget _page() {
+    switch (_index) {
+      case 0:
+        return const PlaceholderScreen(
+          title: 'Bibliothek',
+          icon: Icons.library_music,
+          text: 'Hier erscheinen deine Songs, sobald ein Dienst verbunden ist (M2).',
+        );
+      case 1:
+        return const PlaceholderScreen(
+          title: 'Playlists',
+          icon: Icons.queue_music,
+          text: 'Eigene Playlists und Ordner (M5).',
+        );
+      case 2:
+        return const PlaceholderScreen(
+          title: 'Prüfliste',
+          icon: Icons.fact_check,
+          text: 'Unsichere Song-Zuordnungen zum Bestätigen (M4).',
+        );
+      case 3:
+        return const PlaceholderScreen(
+          title: 'Sync',
+          icon: Icons.sync,
+          text: 'Playlists an Tidal und Spotify ausspielen (M6).',
+        );
+      case 4:
+        return const PlaceholderScreen(
+          title: 'Statistiken',
+          icon: Icons.insights,
+          text: 'Auswertung deiner Spotify-Hörhistorie (M7).',
+        );
+      default:
+        return SettingsScreen(services: widget.services);
+    }
+  }
+
+  void _select(int index) => setState(() => _index = index);
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= kWideLayoutBreakpoint;
+    return wide ? _buildWide(context) : _buildNarrow(context);
+  }
+
+  Widget _buildWide(BuildContext context) {
+    return Scaffold(
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: _index,
+            onDestinationSelected: _select,
+            extended: MediaQuery.sizeOf(context).width >= 1200,
+            labelType: MediaQuery.sizeOf(context).width >= 1200
+                ? NavigationRailLabelType.none
+                : NavigationRailLabelType.all,
+            leading: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Icon(Icons.hub, size: 32),
+            ),
+            destinations: [
+              for (final d in _destinations)
+                NavigationRailDestination(
+                  icon: Icon(d.icon),
+                  selectedIcon: Icon(d.selectedIcon),
+                  label: Text(d.label),
+                ),
+            ],
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(child: _page()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNarrow(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(_destinations[_index].label)),
+      drawer: NavigationDrawer(
+        selectedIndex: _index,
+        onDestinationSelected: (i) {
+          _select(i);
+          Navigator.of(context).pop();
+        },
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(28, 24, 16, 16),
+            child: Text('MusicHub', style: TextStyle(fontSize: 20)),
+          ),
+          for (final d in _destinations)
+            NavigationDrawerDestination(
+              icon: Icon(d.icon),
+              selectedIcon: Icon(d.selectedIcon),
+              label: Text(d.label),
+            ),
+        ],
+      ),
+      body: _page(),
+    );
+  }
+}
