@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import '../db/app_database.dart';
+import '../db/synced_writer.dart';
 import '../model/remote.dart';
 import 'sort_key.dart';
 
@@ -24,10 +23,13 @@ class PlaylistUpsert {
 ///
 /// Aufrufer sollten große Mengen in [AppDatabase.transaction] bündeln.
 class LibraryWriter {
-  LibraryWriter(this.db, {DateTime Function()? now}) : _now = now ?? DateTime.now;
+  LibraryWriter(this.db, {DateTime Function()? now})
+      : _now = now ?? DateTime.now,
+        _synced = SyncedWriter(db, now: now);
 
   final AppDatabase db;
   final DateTime Function() _now;
+  final SyncedWriter _synced;
 
   int get _ms => _now().millisecondsSinceEpoch;
 
@@ -71,27 +73,45 @@ class LibraryWriter {
     }
 
     db.raw.execute(
-      'INSERT INTO service_track (service, service_track_id, track_id, isrc, title, artists, '
+      'INSERT INTO service_track (service, service_track_id, track_id, isrc, title, version, artists, '
       'album, duration_ms, available, raw_json, fetched_at) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
       'ON CONFLICT(service, service_track_id) DO UPDATE SET '
       'track_id = excluded.track_id, isrc = COALESCE(excluded.isrc, isrc), '
-      'title = excluded.title, artists = excluded.artists, album = excluded.album, '
+      'title = excluded.title, version = COALESCE(excluded.version, version), '
+      'artists = excluded.artists, album = excluded.album, '
       'duration_ms = COALESCE(excluded.duration_ms, duration_ms), available = excluded.available, '
       'raw_json = COALESCE(excluded.raw_json, raw_json), fetched_at = excluded.fetched_at',
       [
-        t.service, t.id, trackId, t.isrc, t.title, t.artistNames, t.album?.title,
+        t.service, t.id, trackId, t.isrc, t.title, _blankToNull(t.version), t.artistNames, t.album?.title,
         t.durationMs, t.available ? 1 : 0, t.rawJson, _ms,
       ],
     );
     return trackId;
   }
 
+  /// Merkt sich einen Track aus einem Dienst, ohne ihn in die Bibliothek
+  /// aufzunehmen (`track_id` bleibt leer), z. B. Suchtreffer beim Matching.
+  /// Bereits bekannte Dienst-Tracks bleiben unverändert.
+  void rememberServiceTrack(RemoteTrack t) {
+    db.raw.execute(
+      'INSERT OR IGNORE INTO service_track (service, service_track_id, track_id, isrc, title, version, '
+      'artists, album, duration_ms, available, raw_json, fetched_at) '
+      'VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        t.service, t.id, t.isrc, t.title, _blankToNull(t.version), t.artistNames, t.album?.title,
+        t.durationMs, t.available ? 1 : 0, t.rawJson, _ms,
+      ],
+    );
+  }
+
+  static String? _blankToNull(String? s) => s == null || s.trim().isEmpty ? null : s;
+
   String _createTrack(RemoteTrack t) {
     final albumId = t.album == null ? null : upsertAlbum(t.service, t.album!);
     final id = _insertSynced('track', {
       'title': t.title,
-      'version': (t.version == null || t.version!.trim().isEmpty) ? null : t.version,
+      'version': _blankToNull(t.version),
       'duration_ms': t.durationMs,
       'isrc': t.isrc,
       'album_id': albumId,
@@ -266,39 +286,8 @@ class LibraryWriter {
     );
   }
 
-  String _insertSynced(String table, Map<String, Object?> fields, {bool orIgnore = false}) {
-    final id = db.ids.generate();
-    final now = _ms;
-    final hlc = db.clock.now().pack();
-    final all = {...fields, 'id': id, 'created_at': now, 'updated_at': now, 'hlc': hlc};
-    final columns = all.keys.join(', ');
-    final marks = List.filled(all.length, '?').join(', ');
-    db.raw.execute(
-      'INSERT ${orIgnore ? 'OR IGNORE ' : ''}INTO $table ($columns) VALUES ($marks)',
-      all.values.toList(),
-    );
-    if (db.raw.updatedRows > 0) {
-      _log(table, id, 'insert', fields, hlc);
-    }
-    return id;
-  }
+  String _insertSynced(String table, Map<String, Object?> fields, {bool orIgnore = false}) =>
+      _synced.insert(table, fields, orIgnore: orIgnore);
 
-  void _updateSynced(String table, String id, Map<String, Object?> fields) {
-    final hlc = db.clock.now().pack();
-    final sets = fields.keys.map((k) => '$k = ?').join(', ');
-    db.raw.execute(
-      'UPDATE $table SET $sets, updated_at = ?, hlc = ? WHERE id = ?',
-      [...fields.values, _ms, hlc, id],
-    );
-    _log(table, id, fields.containsKey('deleted_at') && fields['deleted_at'] != null ? 'delete' : 'update',
-        fields, hlc);
-  }
-
-  void _log(String table, String id, String op, Map<String, Object?> fields, String hlc) {
-    db.raw.execute(
-      'INSERT INTO change_log (entity, entity_id, op, changed_fields_json, hlc, device_id) '
-      'VALUES (?, ?, ?, ?, ?, ?)',
-      [table, id, op, jsonEncode(fields.keys.toList()), hlc, db.deviceId],
-    );
-  }
+  void _updateSynced(String table, String id, Map<String, Object?> fields) => _synced.update(table, id, fields);
 }

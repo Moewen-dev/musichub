@@ -145,6 +145,37 @@ class TidalApi {
     return result;
   }
 
+  // ── Suche ────────────────────────────────────────────────────────────────
+
+  /// Tracks mit dieser ISRC (Details inkl. Künstler und Album).
+  Future<List<RemoteTrack>> tracksByIsrc(String isrc, TidalUser me) async {
+    final doc = _JsonApiDoc.parse(await client.getJson('tracks', query: {
+      'filter[isrc]': [isrc],
+      'include': ['artists', 'albums'],
+      'countryCode': me.country,
+    }));
+    return [
+      for (final r in doc.list)
+        if (r.type == 'tracks') parseTrack(r, doc.included),
+    ];
+  }
+
+  /// Freie Track-Suche. Die Suche liefert nur IDs, Details werden in einem
+  /// zweiten Aufruf geladen.
+  Future<List<RemoteTrack>> searchTracks(String query, TidalUser me, {int limit = 10}) async {
+    final doc = _JsonApiDoc.parse(await client.getJson(
+      'searchResults/${Uri.encodeComponent(query)}/relationships/tracks',
+      query: {'countryCode': me.country, 'explicitFilter': 'INCLUDE'},
+    ));
+    final ids = [
+      for (final r in doc.list)
+        if (r.type == 'tracks') r.id,
+    ].take(limit).toList();
+    if (ids.isEmpty) return const [];
+    final byId = {for (final t in await tracks(ids, me)) t.id: t};
+    return [for (final id in ids) ?byId[id]]; // Reihenfolge der Suche behalten
+  }
+
   // ── Paginierung ──────────────────────────────────────────────────────────
 
   Stream<TidalRef> _refs(String path, [Map<String, Object> query = const {}]) async* {

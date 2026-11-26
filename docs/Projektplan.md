@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 0.3 (Stack: Flutter/Dart) |
-| Datum | 21.11.2026 |
+| Version | 0.4 (Stack: Flutter/Dart, ohne eigenen Player) |
+| Datum | 26.11.2026 |
 | Arbeitsweise | Privatprojekt, iterativ. Jeder Meilenstein endet mit etwas, das man benutzen kann. |
 
 Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochenenden (mit Claude als Pair-Programmer). Dart-Einarbeitung ist in M1 eingerechnet.
@@ -54,10 +54,11 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - **Ergebnis:** Spotify + Tidal zusammen in einer Bibliothek.
 
 ### M4 · Matching-Engine (L) – Herzstück
-- [ ] Normalisierung, Jaro-Winkler, Score-Funktion mit Unit-Tests
-- [ ] Testdatensatz aus echter Bibliothek (≥ 200 Fälle)
-- [ ] ISRC- und Fuzzy-Suche im Zieldienst, SQL-Vorfilter
-- [ ] Prüfliste-UI
+- [x] Normalisierung, Jaro-Winkler, Score-Funktion mit Unit-Tests (28 Tests, davon 20 typische Fälle als Startdatensatz)
+- [ ] Testdatensatz aus echter Bibliothek (≥ 200 Fälle) – braucht deine importierte Bibliothek
+- [x] Lokaler Abgleich (Index nach Künstler/ISRC), ISRC- und Freitextsuche in Spotify und Tidal, Abgleich als Hintergrund-Job mit Wiederaufnahme
+- [x] Prüfliste-UI: Abgleich starten (mit Dienst / nur lokal / erneut suchen), Kandidaten mit Konfidenz, Übernehmen, „Gibt es dort nicht“, Anhören in Spotify/Tidal
+- [ ] Test mit echten Konten (Suchqualität, Rate-Limits bei großer Bibliothek)
 - **Ergebnis:** ≥ 95 % automatisch korrekt zugeordnet. ✅ Abnahme 3
 
 ### M5 · Kuratierung (L)
@@ -88,22 +89,9 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [ ] Test mit einer nicht-technischen Person
 - **Ergebnis:** ✅ Abnahme 5, die App kann weitergegeben werden.
 
-## Phase 2 – Eigener Player
+## ~~Phase 2 – Eigener Player~~ (gestrichen)
 
-### M9 · Player-Prototyp (S) – Risiko klären
-- [ ] `media_kit`: ein Song von YouTube auf Windows **und** Linux abspielen, einmal über **yt-dlp**, einmal über **youtube_explode_dart**
-- [ ] Klären, ob yt-dlp eine JavaScript-Laufzeit (Deno) braucht. Download + Prüfsumme + Selbst-Update testen.
-- [ ] Pakete für OS-Mediensteuerung testen (SMTC, MPRIS)
-- Kann jederzeit nach M1 vorgezogen werden, wenn du den Player früher willst. Er ist unabhängig vom Sync-Teil.
-- **Ergebnis:** Technik bestätigt oder Plan angepasst.
-
-### M10 · Player (L)
-- [ ] Player-Kern: Warteschlange, Shuffle, Repeat, Vorladen, Player-Leiste
-- [ ] `AudioSource`-Schnittstelle, YouTube-Quelle als Modul (nur `main_full.dart`, standardmäßig aus) mit zwei Resolvern und automatischem Fallback
-- [ ] Track → Video-Zuordnung mit Speicherung und manueller Korrektur
-- [ ] Medientasten, Wiedergaben → `play_event`
-- **Ergebnis:** ✅ Abnahme 6
-- (K) Lokale Dateien als Quelle, Tidal-SDK prüfen
+Statt eigenem Player öffnet die App Songs zum Anhören in Spotify bzw. Tidal (Pflichtenheft Kap. 7). Der Knopf ist in der Prüfliste schon da (M4), Bibliothek und Playlists folgen in M5.
 
 ## Phase 3 – Android & Geräte-Sync
 
@@ -121,14 +109,14 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 ## Reihenfolge & Abhängigkeiten
 
 ```
-M0 → M1 → M2 → M3 → M4 → M5 → M6 (MVP) → M7 → M8 ─┬─► M9 → M10        (Phase 2)
+M0 → M1 → M2 → M3 → M4 → M5 → M6 (MVP) → M7 → M8 ───► M11 → M12       (Phase 3)
                                 ↑                  └─► M11 → M12       (Phase 3)
   Spotify-Datenexport ──────────┘ (bis M7)
 ```
 
 - M5 und M7 sind tauschbar, falls der Datenexport früher da ist.
 - M8 kann nach hinten rücken, solange nur du die App nutzt.
-- Phase 2 und 3 sind unabhängig voneinander. M11 vor M10 geht auch.
+- Phase 2 (eigener Player, M9/M10) ist gestrichen. Die Nummern M11/M12 bleiben, damit Verweise stimmen.
 
 ## Größte Risiken
 
@@ -138,7 +126,6 @@ M0 → M1 → M2 → M3 → M4 → M5 → M6 (MVP) → M7 → M8 ─┬─► M9
 | Eigene API-Zugänge zu schwierig für Laien | Einrichtungsassistent (M8), Test mit echter Person. |
 | Tidal-API unvollständig | Fehlende Funktionen dokumentieren, ggf. inoffizielle Endpunkte als Notlösung. |
 | Matching ungenau bei Klassik/Remasters/Live | Prüfliste, manuelle Entscheidungen bleiben dauerhaft gespeichert. |
-| YouTube-Quelle bricht durch YouTube-Änderungen | Zwei Resolver mit Fallback, yt-dlp aktualisiert sich selbst, Modul isoliert, Player springt bei Fehlern weiter. |
 | Spotify-Dev-Mode (Premium-Pflicht, 5 Nutzer) | Bestätigt. Gemeinsame App für bis zu 5 Personen oder eigene App. Sonst Import über Datenexport. |
 | Dart ist neu für dich | Kleine Schritte in M1. Logik in `core/` ist reines Dart und Python sehr ähnlich. |
 | Projekt wird zu groß | Nach M6 ist ein vollständig nutzbares Produkt da. Alles danach ist optional. |

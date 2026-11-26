@@ -4,6 +4,7 @@ import '../app/app_services.dart';
 import 'screens/library_screen.dart';
 import 'screens/placeholder_screen.dart';
 import 'screens/playlists_screen.dart';
+import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'widgets/job_banner.dart';
 
@@ -48,11 +49,7 @@ class _AppShellState extends State<AppShell> {
       case 1:
         return PlaylistsScreen(services: widget.services);
       case 2:
-        return const PlaceholderScreen(
-          title: 'Prüfliste',
-          icon: Icons.fact_check,
-          text: 'Unsichere Song-Zuordnungen zum Bestätigen (M4).',
-        );
+        return ReviewScreen(services: widget.services);
       case 3:
         return const PlaceholderScreen(
           title: 'Sync',

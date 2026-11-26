@@ -101,6 +101,18 @@ class SpotifyApi {
     }
   }
 
+  /// Track-Suche. Im Development Mode liefert Spotify max. 10 Treffer.
+  /// Feldfilter: `track:"…" artist:"…"` oder `isrc:…`.
+  Future<List<RemoteTrack>> searchTracks(String query, {int limit = 10}) async {
+    final json = (await client.getJson('search', query: {'q': query, 'type': 'track', 'limit': '$limit'}))
+        as Map<String, Object?>?;
+    final items = ((json?['tracks'] as Map?)?['items'] as List?) ?? const [];
+    return [
+      for (final item in items)
+        if (item is Map) ?parseTrack(item.cast()),
+    ];
+  }
+
   /// Blättert durch eine Spotify-Liste (`items` + `next`).
   Stream<Map<String, Object?>> _paged(String path, {void Function(int)? onTotal}) async* {
     String? url = path;

@@ -7,13 +7,17 @@ import '../core/db/app_database.dart';
 import '../core/db/backup_service.dart';
 import '../core/jobs/job_queue.dart';
 import '../core/log/app_logger.dart';
+import '../core/matching/match_engine.dart';
+import '../core/matching/match_store.dart';
 import '../core/secrets/secret_store.dart';
 import '../platform/secure_secret_store.dart';
 import '../services/spotify/spotify_api.dart';
 import '../services/spotify/spotify_export_importer.dart';
 import '../services/spotify/spotify_importer.dart';
+import '../services/spotify/spotify_match_target.dart';
 import '../services/tidal/tidal_api.dart';
 import '../services/tidal/tidal_importer.dart';
+import '../services/tidal/tidal_match_target.dart';
 import 'service_connection.dart';
 import 'service_definitions.dart';
 
@@ -28,6 +32,7 @@ class AppServices {
     required this.spotify,
     required this.tidal,
     this.dataDirectory,
+    this.openUrl = openInBrowser,
   }) {
     _registerJobs();
   }
@@ -82,6 +87,7 @@ class AppServices {
       secrets: secrets,
       spotify: connection(spotifyDefinition),
       tidal: connection(tidalDefinition),
+      openUrl: (_) async {},
     );
     services.jobs.start();
     return services;
@@ -96,6 +102,14 @@ class AppServices {
   final ServiceConnection tidal;
   final Directory? dataDirectory;
 
+  /// Öffnet Links (Browser bzw. Spotify-/Tidal-App). In Tests ohne Wirkung.
+  final Future<void> Function(Uri url) openUrl;
+
+  /// Link zum Song im Dienst, zum Anhören in der Spotify-/Tidal-App.
+  static Uri trackUrl(String service, String serviceTrackId) => service == SpotifyConfig.service
+      ? Uri.parse("https://open.spotify.com/track/$serviceTrackId")
+      : Uri.parse("https://tidal.com/browse/track/$serviceTrackId");
+
   void _registerJobs() {
     jobs.register(
       SpotifyImporter.jobType,
@@ -109,7 +123,21 @@ class AppServices {
       TidalImporter.jobType,
       (ctx) => TidalImporter(db: database, api: TidalApi(tidal.client()), logger: logger).run(ctx),
     );
+    jobs.register(
+      MatchJob.jobType,
+      (ctx) => MatchJob(store: MatchStore(database), targetFor: matchTarget, logger: logger).run(ctx),
+    );
   }
+
+  /// Such-Adapter je Zieldienst für die Matching-Engine.
+  MatchTarget matchTarget(String service) => switch (service) {
+        SpotifyConfig.service => SpotifyMatchTarget(SpotifyApi(spotify.client())),
+        TidalConfig.service => TidalMatchTarget(TidalApi(tidal.client())),
+        _ => throw ArgumentError('Unbekannter Dienst: $service'),
+      };
+
+  /// Verbindung zu einem Zieldienst (für Anzeige „verbunden?“).
+  ServiceConnection connectionFor(String service) => service == SpotifyConfig.service ? spotify : tidal;
 
   /// Öffnet eine Adresse im Standardbrowser.
   static Future<void> openInBrowser(Uri url) async {

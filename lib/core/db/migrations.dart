@@ -12,7 +12,29 @@
 const List<String> migrations = [
   _v1Initial,
   _v2ServiceMapping,
+  _v3Matching,
 ];
+
+/// v3 (M4): Songs, die es in einem Dienst nicht gibt.
+///
+/// - `not_found`: Suche ergab nichts Passendes (wird bei „erneut suchen“
+///   wiederholt).
+/// - `confirmed_missing`: vom Nutzer bestätigt („gibt es nicht“), wird nie
+///   automatisch überschrieben.
+const _v3Matching = '''
+CREATE TABLE match_miss (
+  id       TEXT PRIMARY KEY,
+  track_id TEXT NOT NULL REFERENCES track(id),
+  service  TEXT NOT NULL,
+  reason   TEXT NOT NULL CHECK (reason IN ('not_found', 'confirmed_missing')),
+$_syncColumns
+) STRICT;
+CREATE UNIQUE INDEX idx_match_miss_unique ON match_miss(track_id, service);
+-- Fassung (Tidal liefert „Live“, „Remastered“ … getrennt vom Titel).
+ALTER TABLE service_track ADD COLUMN version TEXT;
+CREATE INDEX idx_match_service ON match(service, status);
+CREATE INDEX idx_service_track_service ON service_track(service, track_id);
+''';
 
 /// v2 (M2): Zuordnung Dienst-ID → eigene ID für Künstler/Alben, Herkunfts-
 /// infos für importierte Playlists.
