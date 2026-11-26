@@ -22,3 +22,12 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+// Android-Lint stürzt beim Release-Build in Plugins ab (z. B.
+// file_selector_android: NoSuchMethodError im Lint-Parser). Lint prüft dort
+// nur fremden Plugin-Code, deshalb für Release-Builds abgeschaltet.
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
+}
