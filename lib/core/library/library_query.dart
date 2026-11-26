@@ -87,6 +87,7 @@ class LibraryQuery {
     bool ascending = true,
     int limit = 100000,
     String? playlistId,
+    Set<String>? ids,
   }) {
     final args = <Object?>[];
     var join = '';
@@ -95,6 +96,11 @@ class LibraryQuery {
       args.add(playlistId);
     }
     var where = 't.deleted_at IS NULL';
+    if (ids != null) {
+      if (ids.isEmpty) return const [];
+      where += ' AND t.id IN (${List.filled(ids.length, '?').join(', ')})';
+      args.addAll(ids);
+    }
     final match = ftsQuery(search);
     if (match != null) {
       where += ' AND t.id IN (SELECT track_id FROM track_fts WHERE track_fts MATCH ?)';

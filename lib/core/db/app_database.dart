@@ -3,6 +3,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../ids/uuid_v7.dart';
 import '../sync/hlc.dart';
 import 'migrations.dart';
+import 'undo.dart';
 
 /// Zentrale Datenbank der App. Reines Dart, kein Flutter-Import.
 class AppDatabase {
@@ -35,6 +36,10 @@ class AppDatabase {
   final UuidV7 ids = UuidV7();
   late final String deviceId;
   late final HlcClock clock;
+
+  /// Gesetzt, während [UndoLog.record] läuft: [SyncedWriter] meldet dann
+  /// jede Änderung, damit sie sich rückgängig machen lässt.
+  UndoRecorder? undoRecorder;
 
   int get schemaVersion => raw.userVersion;
 

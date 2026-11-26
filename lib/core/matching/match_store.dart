@@ -101,6 +101,22 @@ class MatchStore {
     );
   }
 
+  /// Alle Songs der Bibliothek als Vergleichsdaten (für den Duplikat-Finder).
+  Map<String, MatchInput> allTrackInputs() => {
+        for (final r in db.raw.select(
+          'SELECT t.id, t.title, t.version, t.duration_ms, t.isrc, al.title AS album, $_artistsOfTrack AS artists '
+          'FROM track t LEFT JOIN album al ON al.id = t.album_id WHERE t.deleted_at IS NULL',
+        ))
+          r['id'] as String: MatchInput(
+            title: r['title'] as String,
+            version: r['version'] as String?,
+            artists: _split(r['artists'] as String?),
+            durationMs: r['duration_ms'] as int?,
+            album: r['album'] as String?,
+            isrc: r['isrc'] as String?,
+          ),
+      };
+
   static const _pendingWhere = '''
 t.deleted_at IS NULL
 AND NOT EXISTS (SELECT 1 FROM service_track st WHERE st.track_id = t.id AND st.service = ?1)

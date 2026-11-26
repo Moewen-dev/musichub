@@ -48,6 +48,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _jobs = widget.services.jobs.updates
         .where((u) => u.status == JobStatus.done)
         .listen((_) => _reload());
+    widget.services.changes.addListener(_reload);
   }
 
   void _reload() {
@@ -67,6 +68,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void dispose() {
     _debounce?.cancel();
     _jobs?.cancel();
+    widget.services.changes.removeListener(_reload);
     _search.dispose();
     super.dispose();
   }

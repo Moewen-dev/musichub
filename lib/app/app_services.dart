@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
+
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -102,6 +104,10 @@ class AppServices {
   final ServiceConnection tidal;
   final Directory? dataDirectory;
 
+  /// Meldet Änderungen an der Bibliothek außerhalb von Jobs (z. B.
+  /// Rückgängig per Strg+Z), damit alle Ansichten neu laden.
+  final changes = LibraryChanges();
+
   /// Öffnet Links (Browser bzw. Spotify-/Tidal-App). In Tests ohne Wirkung.
   final Future<void> Function(Uri url) openUrl;
 
@@ -153,8 +159,14 @@ class AppServices {
 
   void dispose() {
     jobs.dispose();
+    changes.dispose();
     spotify.dispose();
     tidal.dispose();
     database.close();
   }
+}
+
+/// Siehe [AppServices.changes].
+class LibraryChanges extends ChangeNotifier {
+  void notify() => notifyListeners();
 }

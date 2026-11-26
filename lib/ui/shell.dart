@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_services.dart';
@@ -7,6 +8,7 @@ import 'screens/playlists_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'widgets/job_banner.dart';
+import 'widgets/track_actions.dart';
 
 /// Ab dieser Breite: Desktop-Layout mit Seitenleiste, darunter Menü.
 const double kWideLayoutBreakpoint = 840;
@@ -72,7 +74,17 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= kWideLayoutBreakpoint;
-    return wide ? _buildWide(context) : _buildNarrow(context);
+    // Strg+Z: letzte Bearbeitung rückgängig (Textfelder behandeln es selbst).
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () =>
+            undoLastAction(context, widget.services),
+      },
+      child: Focus(
+        autofocus: true,
+        child: wide ? _buildWide(context) : _buildNarrow(context),
+      ),
+    );
   }
 
   Widget _buildWide(BuildContext context) {

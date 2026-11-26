@@ -13,7 +13,22 @@ const List<String> migrations = [
   _v1Initial,
   _v2ServiceMapping,
   _v3Matching,
+  _v4Duplicates,
 ];
+
+/// v4 (M5): vom Nutzer als „keine Duplikate“ markierte Song-Paare.
+/// `track_a` < `track_b`, damit jedes Paar nur einmal vorkommt.
+const _v4Duplicates = '''
+CREATE TABLE duplicate_dismissed (
+  id      TEXT PRIMARY KEY,
+  track_a TEXT NOT NULL REFERENCES track(id),
+  track_b TEXT NOT NULL REFERENCES track(id),
+$_syncColumns
+) STRICT;
+CREATE UNIQUE INDEX idx_duplicate_dismissed ON duplicate_dismissed(track_a, track_b);
+CREATE INDEX idx_playlist_item_track ON playlist_item(track_id);
+CREATE INDEX idx_library_item_entity ON library_item(entity_id);
+''';
 
 /// v3 (M4): Songs, die es in einem Dienst nicht gibt.
 ///

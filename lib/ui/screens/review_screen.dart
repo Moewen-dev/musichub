@@ -4,11 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
 import '../../app/service_connection.dart';
+import '../../core/db/undo.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/matching/match_engine.dart';
 import '../../core/matching/match_scorer.dart';
 import '../../core/matching/match_store.dart';
+import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
+import 'duplicates_view.dart';
 
 /// Prüfliste: Abgleich starten und unsichere Zuordnungen entscheiden.
 class ReviewScreen extends StatefulWidget {
@@ -33,11 +36,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
     super.initState();
     _reload();
     _jobs = widget.services.jobs.updates.where((u) => u.status == JobStatus.done).listen((_) => _reload());
+    widget.services.changes.addListener(_reload);
   }
 
   @override
   void dispose() {
     _jobs?.cancel();
+    widget.services.changes.removeListener(_reload);
     super.dispose();
   }
 
@@ -57,13 +62,17 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   void _confirm(ReviewItem item, ReviewCandidate c) {
-    _store.confirm(item.trackId, item.service, c.serviceTrackId);
-    _reload();
+    UndoLog(widget.services.database)
+        .record('Zuordnung übernommen', () => _store.confirm(item.trackId, item.service, c.serviceTrackId));
+    widget.services.changes.notify();
+    showUndoSnackBar(context, widget.services, 'Zuordnung übernommen');
   }
 
   void _missing(ReviewItem item) {
-    _store.markMissing(item.trackId, item.service);
-    _reload();
+    UndoLog(widget.services.database)
+        .record('Als „gibt es nicht“ markiert', () => _store.markMissing(item.trackId, item.service));
+    widget.services.changes.notify();
+    showUndoSnackBar(context, widget.services, 'Als „gibt es dort nicht“ markiert');
   }
 
   @override
@@ -108,6 +117,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
             onMissing: () => _missing(item),
             onListen: (c) => widget.services.openUrl(AppServices.trackUrl(item.service, c.serviceTrackId)),
           ),
+        const SizedBox(height: 24),
+        Text('Doppelte Songs', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 8),
+        DuplicatesView(services: widget.services),
       ],
     );
   }

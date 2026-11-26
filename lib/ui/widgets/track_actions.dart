@@ -2,8 +2,42 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
 import '../../core/library/library_query.dart';
+import '../../core/db/undo.dart';
 import '../../core/library/playlist_editor.dart';
 import '../../core/matching/match_store.dart';
+
+/// Snackbar mit „Rückgängig“ für die zuletzt aufgezeichnete Aktion.
+void showUndoSnackBar(BuildContext context, AppServices services, String message) {
+  final log = UndoLog(services.database);
+  final entry = log.last;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(message),
+      action: entry == null
+          ? null
+          : SnackBarAction(
+              label: 'Rückgängig',
+              onPressed: () {
+                // Nur, wenn inzwischen nichts anderes passiert ist.
+                if (log.last?.id != entry.id) return;
+                log.undoLast();
+                services.changes.notify();
+              },
+            ),
+    ));
+}
+
+/// Strg+Z: letzte Aktion rückgängig machen.
+void undoLastAction(BuildContext context, AppServices services) {
+  final label = UndoLog(services.database).undoLast();
+  if (label != null) services.changes.notify();
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(label == null ? 'Nichts rückgängig zu machen' : 'Rückgängig: $label'),
+    ));
+}
 
 /// Fragt einen Namen ab (neue Playlist, umbenennen). `null` = abgebrochen.
 Future<String?> showNameDialog(
@@ -116,9 +150,8 @@ Future<String?> addToPlaylist(BuildContext context, AppServices services, List<S
     name = own.firstWhere((p) => p.id == choice).name;
   }
   editor.addTracks(playlistId, trackIds);
-  if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Zu „$name“ hinzugefügt')));
-  }
+  services.changes.notify();
+  if (context.mounted) showUndoSnackBar(context, services, 'Zu „$name“ hinzugefügt');
   return name;
 }
 

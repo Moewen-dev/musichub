@@ -67,7 +67,12 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [x] Song-Menü in Bibliothek und Playlists: zu Playlist hinzufügen, in Spotify/Tidal anhören
 - [x] Ordner für Playlists (rein lokal, auch für importierte; Löschen lässt die Playlists stehen)
 - [x] Mehrfachauswahl in der Bibliothek (Kontrollkästchen, Shift+Klick für Bereiche, „Alle auswählen“)
-- [ ] Tags, Duplikat-Finder, Zusammenführen/Aufteilen, Undo
+- [x] Duplikat-Finder (Zuordnungen aus dem Abgleich + gleicher Score ≥ 0,90 je Hauptkünstler), „Keine Duplikate“ dauerhaft (Schema v4)
+- [x] Zusammenführen: Dienste, Playlists, Likes, Abgleich-Ergebnisse, Wiedergaben wandern zum bleibenden Song
+- [x] Rückgängig für alle Bearbeitungen (letzte 50 Schritte, Snackbar „Rückgängig“, Strg+Z), umgesetzt als normale Änderungen (Geräte-Sync-tauglich)
+- [ ] Tags
+- [ ] Aufteilen (falsch zusammengeführte Songs trennen, über Rückgängig hinaus)
+- [ ] Duplikat-Suche bei sehr großen Bibliotheken im Hintergrund (Isolate)
 - **Ergebnis:** Du kannst deine Musik in der App komplett neu sortieren.
 
 ### M6 · Sync zu Diensten (L)

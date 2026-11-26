@@ -1,5 +1,6 @@
 import '../db/app_database.dart';
 import '../db/synced_writer.dart';
+import '../db/undo.dart';
 import 'sort_key.dart';
 
 /// Bearbeiten eigener Playlists (M5).
@@ -8,10 +9,15 @@ import 'sort_key.dart';
 /// werden bei jedem Import überschrieben. Sie lassen sich daher nicht direkt
 /// bearbeiten, sondern nur als eigene Playlist kopieren ([copyAsOwn]).
 class PlaylistEditor {
-  PlaylistEditor(this.db, {DateTime Function()? now}) : _synced = SyncedWriter(db, now: now);
+  PlaylistEditor(this.db, {DateTime Function()? now})
+      : _synced = SyncedWriter(db, now: now),
+        undo = UndoLog(db, now: now);
 
   final AppDatabase db;
   final SyncedWriter _synced;
+
+  /// Jede Bearbeitung landet hier und lässt sich rückgängig machen.
+  final UndoLog undo;
 
   bool isEditable(String playlistId) =>
       db.raw.select(
@@ -21,19 +27,20 @@ class PlaylistEditor {
 
   String create(String name, {String? description}) {
     final clean = _name(name);
-    return _synced.insert('playlist', {'name': clean, 'description': description});
+    return undo.record('Playlist „$clean“ angelegt', () => _synced.insert('playlist', {'name': clean, 'description': description}));
   }
 
   void rename(String playlistId, String name) {
     _requireEditable(playlistId);
-    _synced.update('playlist', playlistId, {'name': _name(name)});
+    final clean = _name(name);
+    undo.record('Playlist umbenannt', () => _synced.update('playlist', playlistId, {'name': clean}));
   }
 
   /// Löscht eine eigene Playlist (Tombstone). Die Songs bleiben in der
   /// Bibliothek.
   void delete(String playlistId) {
     _requireEditable(playlistId);
-    db.transaction(() {
+    undo.record('Playlist gelöscht', () {
       final now = _synced.nowMs;
       for (final id in _itemIds(playlistId)) {
         _synced.update('playlist_item', id, {'deleted_at': now});
@@ -43,7 +50,7 @@ class PlaylistEditor {
   }
 
   /// Eigene Kopie einer (z. B. importierten) Playlist in gleicher Reihenfolge.
-  String copyAsOwn(String sourcePlaylistId, String name) => db.transaction(() {
+  String copyAsOwn(String sourcePlaylistId, String name) => undo.record('Playlist kopiert', () {
         final id = create(name);
         final tracks = db.raw
             .select(
@@ -59,15 +66,19 @@ class PlaylistEditor {
   /// Hängt Songs ans Ende an. Gibt die neuen Eintrags-IDs zurück.
   List<String> addTracks(String playlistId, List<String> trackIds) {
     _requireEditable(playlistId);
-    return db.transaction(() => _append(playlistId, trackIds));
+    return undo.record(
+      trackIds.length == 1 ? 'Song hinzugefügt' : '${trackIds.length} Songs hinzugefügt',
+      () => _append(playlistId, trackIds),
+    );
   }
 
   void removeItems(String playlistId, Iterable<String> itemIds) {
     _requireEditable(playlistId);
-    db.transaction(() {
+    final ids = itemIds.toList();
+    undo.record(ids.length == 1 ? 'Song entfernt' : '${ids.length} Songs entfernt', () {
       final now = _synced.nowMs;
       final valid = _itemIds(playlistId).toSet();
-      for (final id in itemIds) {
+      for (final id in ids) {
         if (valid.contains(id)) _synced.update('playlist_item', id, {'deleted_at': now});
       }
     });
@@ -94,20 +105,27 @@ class PlaylistEditor {
       _renumber(playlistId, others.map((o) => o.id).toList()..insert(index, itemId));
       return;
     }
-    _synced.update('playlist_item', itemId, {'sort_key': keyBetween(before, after)});
+    final key = keyBetween(before, after);
+    undo.record('Song verschoben', () => _synced.update('playlist_item', itemId, {'sort_key': key}));
   }
 
   // ── Ordner ───────────────────────────────────────────────────────────────
   // Ordner sind rein lokal zum Sortieren. Auch importierte Playlists dürfen in
   // Ordner, der Import fasst `folder_id` nicht an.
 
-  String createFolder(String name) => _synced.insert('folder', {'name': _name(name)});
+  String createFolder(String name) {
+    final clean = _name(name);
+    return undo.record('Ordner „$clean“ angelegt', () => _synced.insert('folder', {'name': clean}));
+  }
 
-  void renameFolder(String folderId, String name) => _synced.update('folder', folderId, {'name': _name(name)});
+  void renameFolder(String folderId, String name) {
+    final clean = _name(name);
+    undo.record('Ordner umbenannt', () => _synced.update('folder', folderId, {'name': clean}));
+  }
 
   /// Löscht den Ordner; seine Playlists landen wieder auf oberster Ebene.
   void deleteFolder(String folderId) {
-    db.transaction(() {
+    undo.record('Ordner gelöscht', () {
       for (final r in db.raw.select(
         'SELECT id FROM playlist WHERE folder_id = ? AND deleted_at IS NULL',
         [folderId],
@@ -124,7 +142,7 @@ class PlaylistEditor {
         db.raw.select('SELECT 1 FROM folder WHERE id = ? AND deleted_at IS NULL', [folderId]).isEmpty) {
       throw ArgumentError.value(folderId, 'folderId', 'Ordner existiert nicht');
     }
-    _synced.update('playlist', playlistId, {'folder_id': folderId});
+    undo.record('Playlist verschoben', () => _synced.update('playlist', playlistId, {'folder_id': folderId}));
   }
 
   List<String> _append(String playlistId, List<String> trackIds) {

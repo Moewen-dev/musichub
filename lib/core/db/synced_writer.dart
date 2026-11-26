@@ -27,11 +27,17 @@ class SyncedWriter {
     );
     if (db.raw.updatedRows > 0) {
       _log(table, id, 'insert', fields, hlc);
+      db.undoRecorder?.insert(table, id);
     }
     return id;
   }
 
   void update(String table, String id, Map<String, Object?> fields) {
+    final recorder = db.undoRecorder;
+    if (recorder != null && fields.isNotEmpty) {
+      final old = db.raw.select('SELECT ${fields.keys.join(', ')} FROM $table WHERE id = ?', [id]);
+      if (old.isNotEmpty) recorder.update(table, id, Map.of(old.first));
+    }
     final hlc = db.clock.now().pack();
     final sets = fields.keys.map((k) => '$k = ?').join(', ');
     db.raw.execute(
