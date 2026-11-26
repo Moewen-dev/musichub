@@ -78,6 +78,14 @@ jobs:
           flutter build apk --release "${defines[@]}"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/MusicHub-${{ needs.version.outputs.version }}-Android.apk"
+      - name: Berechtigungen der APK prüfen
+        run: |
+          aapt="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt"
+          "$aapt" dump permissions dist/*.apk | tee permissions.txt
+          grep -q "android.permission.INTERNET" permissions.txt || {
+            echo "::error::Die APK hat keine Internet-Berechtigung."
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: android

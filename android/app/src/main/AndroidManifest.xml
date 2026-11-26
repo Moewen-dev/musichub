@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Ohne diese Berechtigung hat die Release-APK keinen Netzzugriff
+         (Flutter setzt sie sonst nur für Debug- und Profil-Builds). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="musichub"
+        android:label="MusicHub"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -40,6 +44,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Links und Anmeldeseiten im Browser öffnen (url_launcher, Android 11+). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>
