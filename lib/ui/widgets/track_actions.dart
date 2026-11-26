@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
+import '../../core/library/duplicates.dart';
 import '../../core/library/library_query.dart';
 import '../../core/db/undo.dart';
 import '../../core/library/playlist_editor.dart';
 import '../../core/matching/match_store.dart';
+import 'tag_dialogs.dart';
 
 /// Snackbar mit „Rückgängig“ für die zuletzt aufgezeichnete Aktion.
 void showUndoSnackBar(BuildContext context, AppServices services, String message) {
@@ -37,6 +39,34 @@ void undoLastAction(BuildContext context, AppServices services) {
     ..showSnackBar(SnackBar(
       content: Text(label == null ? 'Nichts rückgängig zu machen' : 'Rückgängig: $label'),
     ));
+}
+
+/// Dialog: eine Dienst-Fassung als eigenen Song abtrennen.
+Future<void> splitTrack(BuildContext context, AppServices services, String trackId) async {
+  final finder = DuplicateFinder(services.database);
+  final versions = finder.versionsOf(trackId);
+  final label = {'spotify': 'Spotify', 'tidal': 'Tidal'};
+  final chosen = await showDialog<ServiceVersion>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('Welche Fassung soll ein eigener Song werden?'),
+      children: [
+        for (final v in versions)
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(context).pop(v),
+            child: ListTile(
+              leading: const Icon(Icons.call_split),
+              title: Text('${label[v.service] ?? v.service}: ${v.title}'),
+              subtitle: Text([v.artists, ?v.album].join(' · ')),
+            ),
+          ),
+      ],
+    ),
+  );
+  if (chosen == null) return;
+  finder.split(trackId, chosen.service, chosen.serviceTrackId);
+  services.changes.notify();
+  if (context.mounted) showUndoSnackBar(context, services, '„${chosen.title}“ ist jetzt ein eigener Song');
 }
 
 /// Fragt einen Namen ab (neue Playlist, umbenennen). `null` = abgebrochen.
@@ -183,6 +213,10 @@ class TrackMenu extends StatelessWidget {
             value: 'add',
             child: ListTile(leading: Icon(Icons.playlist_add), title: Text('Zu Playlist hinzufügen …')),
           ),
+          const PopupMenuItem(
+            value: 'tags',
+            child: ListTile(leading: Icon(Icons.sell_outlined), title: Text('Tags …')),
+          ),
           for (final s in _services)
             if (store.resolve(row.trackId, s) case final id?)
               PopupMenuItem(
@@ -192,6 +226,11 @@ class TrackMenu extends StatelessWidget {
                   title: Text('In ${s == 'spotify' ? 'Spotify' : 'Tidal'} anhören'),
                 ),
               ),
+          if (DuplicateFinder(services.database).versionsOf(row.trackId).length > 1)
+            const PopupMenuItem(
+              value: 'split',
+              child: ListTile(leading: Icon(Icons.call_split), title: Text('Aufteilen …')),
+            ),
           if (onRemove != null)
             const PopupMenuItem(
               value: 'remove',
@@ -202,6 +241,10 @@ class TrackMenu extends StatelessWidget {
       onSelected: (value) async {
         if (value == 'add') {
           if (await addToPlaylist(context, services, [row.trackId]) != null) onChanged?.call();
+        } else if (value == 'split') {
+          await splitTrack(context, services, row.trackId);
+        } else if (value == 'tags') {
+          await editTags(context, services, [row.trackId]);
         } else if (value == 'remove') {
           onRemove?.call();
         } else if (value.startsWith('listen:')) {

@@ -13,6 +13,7 @@ class LibraryRow {
     required this.services,
     required this.addedAt,
     this.itemId,
+    this.tagIds = const {},
   });
 
   final String trackId;
@@ -31,6 +32,9 @@ class LibraryRow {
   /// Eintrags-ID, nur bei Abfragen einer Playlist (ein Song kann mehrfach
   /// vorkommen).
   final String? itemId;
+
+  /// Vergebene Tags (IDs, siehe `TagEditor.tags`).
+  final Set<String> tagIds;
 }
 
 class PlaylistRow {
@@ -88,6 +92,7 @@ class LibraryQuery {
     int limit = 100000,
     String? playlistId,
     Set<String>? ids,
+    String? tagId,
   }) {
     final args = <Object?>[];
     var join = '';
@@ -100,6 +105,10 @@ class LibraryQuery {
       if (ids.isEmpty) return const [];
       where += ' AND t.id IN (${List.filled(ids.length, '?').join(', ')})';
       args.addAll(ids);
+    }
+    if (tagId != null) {
+      where += ' AND t.id IN (SELECT track_id FROM track_tag WHERE tag_id = ? AND deleted_at IS NULL)';
+      args.add(tagId);
     }
     final match = ftsQuery(search);
     if (match != null) {
@@ -124,6 +133,7 @@ class LibraryQuery {
           WHERE ta.track_id = t.id) AS artists,
         al.title AS album,
         (SELECT group_concat(DISTINCT st.service) FROM service_track st WHERE st.track_id = t.id) AS services,
+        (SELECT group_concat(tt.tag_id) FROM track_tag tt WHERE tt.track_id = t.id AND tt.deleted_at IS NULL) AS tag_ids,
         (SELECT MIN(li.saved_at) FROM library_item li
           WHERE li.entity_type = 'track' AND li.entity_id = t.id AND li.deleted_at IS NULL) AS added_at
       FROM track t
@@ -148,8 +158,53 @@ class LibraryQuery {
               ? null
               : DateTime.fromMillisecondsSinceEpoch(r['added_at'] as int),
           itemId: r['item_id'] as String?,
+          tagIds: ((r['tag_ids'] as String?) ?? '').split(',').where((s) => s.isNotEmpty).toSet(),
         ),
     ];
+  }
+
+  /// Nur die IDs der Bibliothek in Anzeige-Reihenfolge. Schnell auch bei
+  /// 50.000 Songs, weil keine Details berechnet werden. Details lädt
+  /// [PagedTracks] seitenweise nach.
+  ///
+  /// Sortierung nach Künstler = Hauptkünstler, dann Album, dann Titel.
+  List<String> trackIds({
+    String search = '',
+    LibrarySort sort = LibrarySort.artist,
+    bool ascending = true,
+    String? tagId,
+  }) {
+    final args = <Object?>[];
+    var where = 't.deleted_at IS NULL';
+    if (tagId != null) {
+      where += ' AND t.id IN (SELECT track_id FROM track_tag WHERE tag_id = ? AND deleted_at IS NULL)';
+      args.add(tagId);
+    }
+    final match = ftsQuery(search);
+    if (match != null) {
+      where += ' AND t.id IN (SELECT track_id FROM track_fts WHERE track_fts MATCH ?)';
+      args.add(match);
+    }
+    final dir = ascending ? 'ASC' : 'DESC';
+    final (join, order) = switch (sort) {
+      LibrarySort.artist => (
+          'LEFT JOIN track_artist ta0 ON ta0.track_id = t.id AND ta0.position = 0 '
+              'LEFT JOIN artist pa ON pa.id = ta0.artist_id LEFT JOIN album al ON al.id = t.album_id',
+          'pa.name COLLATE NOCASE $dir, al.title COLLATE NOCASE, t.title COLLATE NOCASE',
+        ),
+      LibrarySort.title => ('', 't.title COLLATE NOCASE $dir'),
+      LibrarySort.album => ('LEFT JOIN album al ON al.id = t.album_id', 'al.title COLLATE NOCASE $dir, t.title COLLATE NOCASE'),
+      LibrarySort.duration => ('', 't.duration_ms $dir'),
+      LibrarySort.added => (
+          "LEFT JOIN (SELECT entity_id, MIN(saved_at) AS s FROM library_item WHERE entity_type = 'track' "
+              'AND deleted_at IS NULL GROUP BY entity_id) li ON li.entity_id = t.id',
+          'li.s $dir',
+        ),
+    };
+    return db.raw
+        .select('SELECT t.id FROM track t $join WHERE $where ORDER BY $order, t.id', args)
+        .map((r) => r['id'] as String)
+        .toList();
   }
 
   List<PlaylistRow> playlists() {
@@ -191,5 +246,31 @@ class LibraryQuery {
         .toList();
     if (words.isEmpty) return null;
     return words.map((w) => '"$w"*').join(' ');
+  }
+}
+
+/// Songliste mit seitenweise nachgeladenen Details (für große Bibliotheken).
+class PagedTracks {
+  PagedTracks(this._query, this.ids, {this.pageSize = 200});
+
+  final LibraryQuery _query;
+  final List<String> ids;
+  final int pageSize;
+  final _pages = <int, Map<String, LibraryRow>>{};
+
+  int get length => ids.length;
+
+  LibraryRow row(int index) {
+    final page = _pages[index ~/ pageSize] ??= _load(index ~/ pageSize);
+    final id = ids[index];
+    // Zwischen Laden der IDs und der Details gelöscht → Platzhalter.
+    return page[id] ??
+        LibraryRow(trackId: id, title: '…', artists: '', album: null, durationMs: null, isrc: null, services: const {}, addedAt: null);
+  }
+
+  Map<String, LibraryRow> _load(int page) {
+    final from = page * pageSize;
+    final part = ids.sublist(from, (from + pageSize).clamp(0, ids.length));
+    return {for (final r in _query.tracks(ids: part.toSet())) r.trackId: r};
   }
 }

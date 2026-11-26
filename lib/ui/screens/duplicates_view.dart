@@ -39,12 +39,21 @@ class _DuplicatesViewState extends State<DuplicatesView> {
     super.dispose();
   }
 
-  void _reload() {
+  bool _loading = true;
+  int _generation = 0;
+
+  /// Sucht im Hintergrund; ältere, noch laufende Suchen werden verworfen.
+  Future<void> _reload() async {
     if (!mounted) return;
+    final generation = ++_generation;
+    setState(() => _loading = true);
+    final pairs = await _finder.findInBackground(isolate: widget.services.useIsolates);
+    if (!mounted || generation != _generation) return;
+    final ids = {for (final p in pairs) ...[p.a, p.b]};
     setState(() {
-      _pairs = _finder.find();
-      final ids = {for (final p in _pairs) ...[p.a, p.b]};
+      _pairs = pairs;
       _rows = {for (final r in _query.tracks(ids: ids)) r.trackId: r};
+      _loading = false;
     });
   }
 
@@ -67,6 +76,16 @@ class _DuplicatesViewState extends State<DuplicatesView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (_loading && _pairs.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          SizedBox(width: 12),
+          Text('Suche doppelte Songs …'),
+        ]),
+      );
+    }
     if (_pairs.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),

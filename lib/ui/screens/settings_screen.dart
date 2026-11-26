@@ -8,6 +8,7 @@ import '../../services/spotify/spotify_export_importer.dart';
 import '../../services/spotify/spotify_importer.dart';
 import '../../services/tidal/tidal_api.dart';
 import '../../services/tidal/tidal_importer.dart';
+import '../widgets/sync_widgets.dart';
 import 'service_settings.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -72,6 +73,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setupSteps: 'Im Tidal-Developer-Portal eine App anlegen und die Scopes '
                   '„user.read, collection.read/write, playlists.read/write, search.read“ aktivieren.',
               importJobType: TidalImporter.jobType,
+              extraActions: [
+                ServiceExtraAction(
+                  label: 'Lieblingssongs nach Tidal übertragen',
+                  icon: Icons.favorite_border,
+                  onPressed: () => showFavoritesSyncDialog(context, _s, TidalConfig.service),
+                ),
+                ServiceExtraAction(
+                  label: 'Sync-Protokoll',
+                  icon: Icons.history,
+                  onPressed: () => showSyncLog(context, _s),
+                ),
+              ],
             ),
             const Divider(height: 1),
             ServiceSettings(

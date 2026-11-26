@@ -42,7 +42,7 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [x] Import aus Datenexport „Kontodaten“ (ZIP, ohne API/Premium)
 - [x] Bibliotheksansicht (virtualisierte Liste, FTS5-Suche, Sortierung), Playlist-Liste + Detail, Fortschrittsanzeige
 - [ ] Test mit echtem Spotify-Konto (braucht Client-ID bzw. Datenexport)
-- [ ] Offen (→ M5): Komplette Liste bei 50k Songs braucht ~300 ms (Ziel < 200 ms), Suche 24 ms. Lösung z. B. vorberechnete Anzeige-Spalten oder Laden in Seiten.
+- [x] ~~Offen (→ M5)~~ Liste bei 50k Songs: erst sortierte IDs, Details seitenweise → 27–90 ms je nach Sortierung (vorher ~330 ms), Suche 14 ms
 - **Ergebnis:** Deine komplette Spotify-Bibliothek ist in der App. ✅ Abnahme 1
 
 ### M3 · Tidal-Import (M)
@@ -70,15 +70,17 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [x] Duplikat-Finder (Zuordnungen aus dem Abgleich + gleicher Score ≥ 0,90 je Hauptkünstler), „Keine Duplikate“ dauerhaft (Schema v4)
 - [x] Zusammenführen: Dienste, Playlists, Likes, Abgleich-Ergebnisse, Wiedergaben wandern zum bleibenden Song
 - [x] Rückgängig für alle Bearbeitungen (letzte 50 Schritte, Snackbar „Rückgängig“, Strg+Z), umgesetzt als normale Änderungen (Geräte-Sync-tauglich)
-- [ ] Tags
-- [ ] Aufteilen (falsch zusammengeführte Songs trennen, über Rückgängig hinaus)
-- [ ] Duplikat-Suche bei sehr großen Bibliotheken im Hintergrund (Isolate)
-- **Ergebnis:** Du kannst deine Musik in der App komplett neu sortieren.
+- [x] Tags: anlegen, an einzelne oder ausgewählte Songs vergeben, als Etikett anzeigen, filtern, umbenennen, löschen (Schema v5)
+- [x] Aufteilen: eine Dienst-Fassung wird wieder eigener Song (Song-Menü → „Aufteilen …“), Likes und importierte Playlists dieses Dienstes wandern mit
+- [x] Duplikat-Suche im Hintergrund-Isolate, Oberfläche bleibt flüssig
+- **Ergebnis:** Du kannst deine Musik in der App komplett neu sortieren. ✅ M5 abgeschlossen
 
 ### M6 · Sync zu Diensten (L)
-- [ ] Schreibfunktionen der Adapter (Tidal zuerst, dann Spotify)
-- [ ] Sync-Ziele, Drei-Wege-Diff, Vorschau-Dialog, Batches, Wiederaufnahme, Protokoll, Auto-Backup
-- [ ] Likes/Favoriten übertragen (nur hinzufügen), „In Tidal/Spotify öffnen“
+- [x] Schreibfunktionen Tidal (Playlist anlegen, Einträge hinzufügen/entfernen/verschieben, Favoriten)
+- [ ] Schreibfunktionen Spotify (wartet auf Premium)
+- [x] Sync-Ziele, Drei-Wege-Diff, Vorschau-Dialog, Batches, Wiederaufnahme, Protokoll, Auto-Backup
+- [x] Likes/Favoriten übertragen (nur hinzufügen), „In Tidal/Spotify öffnen“
+- [x] Praxistest mit echtem Tidal-Konto
 - **Ergebnis:** Playlist in der App → Klick → aktuell in Tidal. ✅ Abnahme 2
 - 🎯 **MVP erreicht, das Kernziel ist erfüllt.**
 

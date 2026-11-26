@@ -52,13 +52,17 @@ class TidalUser {
 
 /// Ein Eintrag einer Beziehungs-Liste (`data` mit `meta.addedAt`).
 class TidalRef {
-  const TidalRef(this.type, this.id, this.addedAt);
+  const TidalRef(this.type, this.id, this.addedAt, {this.itemId});
   final String type;
   final String id;
   final DateTime? addedAt;
+
+  /// Eintrags-ID in einer Playlist (zum Entfernen und Verschieben).
+  final String? itemId;
 }
 
-/// Lesender Zugriff auf die Tidal-API (JSON:API).
+/// Zugriff auf die Tidal-API (JSON:API): lesen und, für den Sync (M6),
+/// Playlists und Favoriten schreiben.
 class TidalApi {
   TidalApi(this.client);
 
@@ -201,12 +205,105 @@ class TidalApi {
     return [for (final id in ids) ?byId[id]]; // Reihenfolge der Suche behalten
   }
 
+  // ── Schreiben (M6) ───────────────────────────────────────────────────────
+
+  static const _write = {'Content-Type': 'application/vnd.api+json'};
+
+  /// Maximale Einträge pro Hinzufügen/Entfernen bzw. Verschieben.
+  static const writeBatch = 50;
+  static const moveBatch = 20;
+
+  /// Legt eine (nicht öffentliche) Playlist an und gibt ihre ID zurück.
+  Future<String> createPlaylist(String name) async {
+    final res = await client.send('POST', 'playlists', headers: _write, jsonBody: {
+      'data': {
+        'type': 'playlists',
+        'attributes': {'name': _limit(name), 'accessType': 'UNLISTED'},
+      },
+    });
+    return _JsonApiDoc.parse(res.json).single!.id;
+  }
+
+  Future<void> renamePlaylist(String playlistId, String name) => client.send('PATCH', 'playlists/$playlistId',
+      headers: _write,
+      jsonBody: {
+        'data': {
+          'type': 'playlists',
+          'id': playlistId,
+          'attributes': {'name': _limit(name)},
+        },
+      });
+
+  /// Fügt Tracks in dieser Reihenfolge ein, vor [beforeItemId] oder am Ende.
+  Future<void> addPlaylistItems(String playlistId, List<String> trackIds, {String? beforeItemId}) async {
+    for (var i = 0; i < trackIds.length; i += writeBatch) {
+      final chunk = trackIds.sublist(i, (i + writeBatch).clamp(0, trackIds.length));
+      await client.send('POST', 'playlists/$playlistId/relationships/items', headers: _write, jsonBody: {
+        'data': [for (final id in chunk) {'type': 'tracks', 'id': id}],
+        'meta': {'onDuplicates': 'ADD', 'positionBefore': ?beforeItemId},
+      });
+    }
+  }
+
+  /// Entfernt Einträge (Track-ID und Eintrags-ID).
+  Future<void> removePlaylistItems(String playlistId, List<TidalRef> items) async {
+    for (var i = 0; i < items.length; i += writeBatch) {
+      final chunk = items.sublist(i, (i + writeBatch).clamp(0, items.length));
+      await client.send('DELETE', 'playlists/$playlistId/relationships/items', headers: _write, jsonBody: {
+        'data': [for (final r in chunk) _itemRef(r)],
+      });
+    }
+  }
+
+  /// Verschiebt Einträge (in dieser Reihenfolge) vor [beforeItemId].
+  Future<void> movePlaylistItems(String playlistId, List<TidalRef> items, {required String beforeItemId}) async {
+    // Von hinten nach vorn: jedes Paket landet vor dem bereits verschobenen.
+    var anchor = beforeItemId;
+    for (var end = items.length; end > 0; end -= moveBatch) {
+      final chunk = items.sublist((end - moveBatch).clamp(0, end), end);
+      await client.send('PATCH', 'playlists/$playlistId/relationships/items', headers: _write, jsonBody: {
+        'data': [for (final r in chunk) _itemRef(r)],
+        'meta': {'positionBefore': anchor},
+      });
+      anchor = chunk.first.itemId!;
+    }
+  }
+
+  /// Fügt Favoriten hinzu (älteste zuerst übergeben). Tidal übernimmt
+  /// `addedAt` laut Spezifikation.
+  Future<void> addFavoriteTracks(List<RemoteEntry<String>> tracks) async {
+    for (var i = 0; i < tracks.length; i += writeBatch) {
+      final chunk = tracks.sublist(i, (i + writeBatch).clamp(0, tracks.length));
+      await client.send('POST', 'userCollectionTracks/me/relationships/items', headers: _write, jsonBody: {
+        'data': [
+          for (final e in chunk)
+            {
+              'type': 'tracks',
+              'id': e.item,
+              if (e.addedAt != null) 'meta': {'addedAt': e.addedAt!.toUtc().toIso8601String()},
+            },
+        ],
+      });
+    }
+  }
+
+  static Map<String, Object> _itemRef(TidalRef r) {
+    final itemId = r.itemId;
+    if (itemId == null) throw ArgumentError('Eintrag ${r.id} ohne itemId');
+    return {'type': r.type, 'id': r.id, 'meta': {'itemId': itemId}};
+  }
+
+  static String _limit(String name) {
+    final clean = name.trim();
+    return clean.length > 250 ? clean.substring(0, 250) : clean;
+  }
+
   // ── Paginierung ──────────────────────────────────────────────────────────
 
   Stream<TidalRef> _refs(String path, [Map<String, Object> query = const {}]) async* {
     await for (final doc in _pages(path, query)) {
       for (final r in doc.list) {
-        yield TidalRef(r.type, r.id, _date(r.meta['addedAt']));
+        yield TidalRef(r.type, r.id, _date(r.meta['addedAt']), itemId: r.meta['itemId'] as String?);
       }
     }
   }

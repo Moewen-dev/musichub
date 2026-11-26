@@ -14,7 +14,14 @@ const List<String> migrations = [
   _v2ServiceMapping,
   _v3Matching,
   _v4Duplicates,
+  _v5Tags,
 ];
+
+/// v5 (M5): Indizes für Tags.
+const _v5Tags = '''
+CREATE INDEX idx_track_tag_tag ON track_tag(tag_id, track_id);
+CREATE INDEX idx_track_tag_track ON track_tag(track_id);
+''';
 
 /// v4 (M5): vom Nutzer als „keine Duplikate“ markierte Song-Paare.
 /// `track_a` < `track_b`, damit jedes Paar nur einmal vorkommt.

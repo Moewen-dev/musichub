@@ -6,6 +6,7 @@ import '../../app/app_services.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/library/library_query.dart';
 import '../../core/library/playlist_editor.dart';
+import '../widgets/sync_widgets.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
 
@@ -346,14 +347,16 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
               ),
               actions: [TextButton(onPressed: _copy, child: const Text('Als eigene Playlist kopieren'))],
             ),
+          SyncPanel(key: ValueKey(_playlist.id), services: widget.services, playlist: _playlist),
+          const Divider(height: 1),
           Expanded(child: _playlist.editable ? _editableList(muted) : _readOnlyList()),
         ],
       ),
     );
   }
 
-  Widget _readOnlyList() => TrackList(
-        rows: _rows,
+  Widget _readOnlyList() => TrackList.fromRows(
+        _rows,
         numbered: true,
         menu: (r) => TrackMenu(services: widget.services, row: r),
       );

@@ -1,6 +1,10 @@
+import 'dart:isolate';
+
 import '../db/app_database.dart';
 import '../db/synced_writer.dart';
 import '../db/undo.dart';
+import '../model/remote.dart';
+import 'library_writer.dart';
 import '../matching/match_scorer.dart';
 import '../matching/match_store.dart';
 
@@ -31,7 +35,19 @@ class DuplicateFinder {
   final SyncedWriter _synced;
   final UndoLog undo;
 
-  List<DuplicatePair> find() {
+  /// Sucht Duplikate (blockiert; für Tests und kleine Bibliotheken).
+  List<DuplicatePair> find() => _collect(fuzzyPairs(MatchStore(db).allTrackInputs()));
+
+  /// Wie [find], aber der rechenintensive Vergleich läuft in einem eigenen
+  /// Isolate, damit die Oberfläche flüssig bleibt.
+  /// Mit [isolate] = false läuft alles direkt (Widget-Tests: dort laufen
+  /// echte Isolates nicht in der simulierten Zeit).
+  Future<List<DuplicatePair>> findInBackground({bool isolate = true}) async {
+    final inputs = MatchStore(db).allTrackInputs();
+    return _collect(isolate ? await Isolate.run(() => fuzzyPairs(inputs)) : fuzzyPairs(inputs));
+  }
+
+  List<DuplicatePair> _collect(List<(String, String, double, bool)> fuzzy) {
     final dismissed = {
       for (final r in db.raw.select('SELECT track_a, track_b FROM duplicate_dismissed WHERE deleted_at IS NULL'))
         '${r['track_a']}|${r['track_b']}',
@@ -59,24 +75,31 @@ class DuplicateFinder {
     }
 
     // 2. Ähnliche Songs desselben Hauptkünstlers.
-    final inputs = MatchStore(db).allTrackInputs();
+    for (final (a, b, score, isrc) in fuzzy) {
+      add(a, b, score, isrc ? 'gleiche ISRC' : 'gleicher Titel und Künstler');
+    }
+    return pairs.values.toList()..sort((x, y) => y.score.compareTo(x.score));
+  }
+
+  /// Vergleicht alle Songs je Hauptkünstler. Reine Funktion ohne Datenbank,
+  /// daher in einem Isolate lauffähig.
+  static List<(String, String, double, bool)> fuzzyPairs(Map<String, MatchInput> inputs) {
     final byArtist = <String, List<String>>{};
     inputs.forEach((id, m) {
       if (m.normArtists.isNotEmpty && m.normArtists.first.isNotEmpty) {
         byArtist.putIfAbsent(m.normArtists.first, () => []).add(id);
       }
     });
+    final result = <(String, String, double, bool)>[];
     for (final ids in byArtist.values) {
       for (var i = 0; i < ids.length; i++) {
         for (var j = i + 1; j < ids.length; j++) {
           final s = MatchScorer.score(inputs[ids[i]]!, inputs[ids[j]]!);
-          if (s.total >= MatchScorer.autoThreshold) {
-            add(ids[i], ids[j], s.total, s.isrcMatch ? 'gleiche ISRC' : 'gleicher Titel und Künstler');
-          }
+          if (s.total >= MatchScorer.autoThreshold) result.add((ids[i], ids[j], s.total, s.isrcMatch));
         }
       }
     }
-    return pairs.values.toList()..sort((x, y) => y.score.compareTo(x.score));
+    return result;
   }
 
   /// „Keine Duplikate“: Paar taucht nicht mehr auf.
@@ -187,8 +210,100 @@ class DuplicateFinder {
     });
   }
 
+  /// Dienst-Fassungen eines Songs (zum Aufteilen).
+  List<ServiceVersion> versionsOf(String trackId) => [
+        for (final r in db.raw.select(
+          'SELECT service, service_track_id, title, version, artists, album, duration_ms FROM service_track '
+          'WHERE track_id = ? ORDER BY service, service_track_id',
+          [trackId],
+        ))
+          ServiceVersion(
+            r['service'] as String,
+            r['service_track_id'] as String,
+            r['version'] == null ? r['title'] as String : '${r['title']} (${r['version']})',
+            r['artists'] as String,
+            r['album'] as String?,
+            r['duration_ms'] as int?,
+          ),
+      ];
+
+  /// Trennt eine Dienst-Fassung als eigenen Song ab (Gegenstück zu [merge],
+  /// auch lange nach dem Zusammenführen). Mit ihr wandern Likes dieses
+  /// Dienstes und Einträge in importierten Playlists dieses Dienstes. Das
+  /// Paar wird als „keine Duplikate“ markiert. Gibt die neue Track-ID zurück.
+  String split(String trackId, String service, String serviceTrackId) {
+    final versions = versionsOf(trackId);
+    if (versions.length < 2) throw StateError('Song hat nur eine Fassung, nichts zu trennen');
+    final v = versions.firstWhere(
+      (x) => x.service == service && x.serviceTrackId == serviceTrackId,
+      orElse: () => throw ArgumentError('Fassung $service/$serviceTrackId gehört nicht zu diesem Song'),
+    );
+    return undo.record('Song aufgeteilt', () {
+      final raw = db.raw.select(
+        'SELECT isrc, version FROM service_track WHERE service = ? AND service_track_id = ?',
+        [service, serviceTrackId],
+      ).first;
+      final newId = LibraryWriter(db).createTrack(RemoteTrack(
+        service: service,
+        id: serviceTrackId,
+        title: db.raw.select('SELECT title FROM service_track WHERE service = ? AND service_track_id = ?',
+            [service, serviceTrackId]).first['title'] as String,
+        version: raw['version'] as String?,
+        artists: [for (final a in v.artists.split(', ')) RemoteArtist(name: a)],
+        album: v.album == null ? null : RemoteAlbum(title: v.album!),
+        durationMs: v.durationMs,
+        isrc: raw['isrc'] as String?,
+      ));
+      db.undoRecorder?.raw('DELETE FROM track_fts WHERE track_id = ?', [newId]);
+      db.undoRecorder?.raw(
+        'UPDATE service_track SET track_id = ? WHERE service = ? AND service_track_id = ?',
+        [trackId, service, serviceTrackId],
+      );
+      db.raw.execute(
+        'UPDATE service_track SET track_id = ? WHERE service = ? AND service_track_id = ?',
+        [newId, service, serviceTrackId],
+      );
+
+      // Hat der alte Song keine Fassung dieses Dienstes mehr, gehören Likes
+      // und importierte Playlists dieses Dienstes zum neuen Song.
+      final stillHasService = db.raw.select(
+        'SELECT 1 FROM service_track WHERE track_id = ? AND service = ?',
+        [trackId, service],
+      ).isNotEmpty;
+      if (!stillHasService) {
+        for (final r in db.raw.select(
+          "SELECT id FROM library_item WHERE entity_type = 'track' AND entity_id = ? AND service = ? AND deleted_at IS NULL",
+          [trackId, service],
+        )) {
+          _synced.update('library_item', r['id'] as String, {'entity_id': newId});
+        }
+        for (final r in db.raw.select(
+          'SELECT i.id FROM playlist_item i JOIN playlist p ON p.id = i.playlist_id '
+          'WHERE i.track_id = ? AND i.deleted_at IS NULL AND p.origin_service = ?',
+          [trackId, service],
+        )) {
+          _synced.update('playlist_item', r['id'] as String, {'track_id': newId});
+        }
+      }
+      final (a, b) = trackId.compareTo(newId) < 0 ? (trackId, newId) : (newId, trackId);
+      _synced.insert('duplicate_dismissed', {'track_a': a, 'track_b': b}, orIgnore: true);
+      return newId;
+    });
+  }
+
   List<String> _live(String table, String column, String value) => db.raw
       .select('SELECT id FROM $table WHERE $column = ? AND deleted_at IS NULL', [value])
       .map((r) => r['id'] as String)
       .toList();
+}
+
+/// Eine Dienst-Fassung eines Songs (Zeile in `service_track`).
+class ServiceVersion {
+  const ServiceVersion(this.service, this.serviceTrackId, this.title, this.artists, this.album, this.durationMs);
+  final String service;
+  final String serviceTrackId;
+  final String title;
+  final String artists;
+  final String? album;
+  final int? durationMs;
 }

@@ -5,6 +5,7 @@ import '../../core/jobs/job_queue.dart';
 import '../../core/library/library_writer.dart';
 import '../../core/log/app_logger.dart';
 import '../../core/model/remote.dart';
+import '../../core/sync/sync_store.dart';
 import '../../core/net/api_client.dart';
 import 'tidal_api.dart';
 
@@ -125,7 +126,9 @@ class TidalImporter {
     if (generated.isNotEmpty) {
       _logger.info('tidal', '${generated.length} Radio(s)/Mix(e) übersprungen: ${generated.map((p) => p.name).join(', ')}');
     }
-    final playlists = byId.values.where((p) => !p.generated).toList();
+    // Von der App für den Sync angelegte Playlists sind schon in der Bibliothek.
+    final created = SyncStore(db).createdRemoteIds(_service);
+    final playlists = byId.values.where((p) => !p.generated && !created.contains(p.id)).toList();
 
     // Nicht mehr in der Sammlung (oder Radio) → aus der Bibliothek nehmen.
     final stale = _writer.stalePlaylists(_service, {for (final p in playlists) p.id});

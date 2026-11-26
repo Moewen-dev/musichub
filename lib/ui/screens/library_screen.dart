@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_services.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/library/library_query.dart';
+import '../../core/library/tags.dart';
+import '../widgets/tag_dialogs.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
 
@@ -21,13 +23,16 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   late final LibraryQuery _query = LibraryQuery(widget.services.database);
+  late final TagEditor _tagEditor = TagEditor(widget.services.database);
+  Map<String, TagRow> _tags = const {};
+  String? _tagFilter;
   final _search = TextEditingController();
   Timer? _debounce;
   StreamSubscription<JobUpdate>? _jobs;
   final _selected = <String>{};
   int? _lastToggled;
 
-  List<LibraryRow> _rows = const [];
+  late PagedTracks _tracks = PagedTracks(_query, const []);
   int _total = 0;
   LibrarySort _sort = LibrarySort.artist;
   bool _ascending = true;
@@ -55,7 +60,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (!mounted) return;
     setState(() {
       _total = _query.trackCount();
-      _rows = _query.tracks(search: _search.text, sort: _sort, ascending: _ascending);
+      _tags = {for (final t in _tagEditor.tags()) t.id: t};
+      if (_tagFilter != null && !_tags.containsKey(_tagFilter)) _tagFilter = null;
+      _tracks = PagedTracks(
+        _query,
+        _query.trackIds(search: _search.text, sort: _sort, ascending: _ascending, tagId: _tagFilter),
+      );
     });
   }
 
@@ -75,13 +85,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   /// Klick: einzeln umschalten. Shift+Klick: Bereich ab dem letzten Klick.
   void _toggle(int index) {
-    final id = _rows[index].trackId;
+    final ids = _tracks.ids;
+    final id = ids[index];
     setState(() {
       final last = _lastToggled;
-      if (HardwareKeyboard.instance.isShiftPressed && last != null && last < _rows.length) {
+      if (HardwareKeyboard.instance.isShiftPressed && last != null && last < ids.length) {
         final (from, to) = last < index ? (last, index) : (index, last);
         for (var i = from; i <= to; i++) {
-          _selected.add(_rows[i].trackId);
+          _selected.add(ids[i]);
         }
       } else if (!_selected.remove(id)) {
         _selected.add(id);
@@ -92,33 +103,92 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _addSelection() async {
     // Reihenfolge wie angezeigt.
-    final ids = [for (final r in _rows) if (_selected.contains(r.trackId)) r.trackId];
+    final ids = [for (final id in _tracks.ids) if (_selected.contains(id)) id];
     if (await addToPlaylist(context, widget.services, ids) != null) {
       setState(_selected.clear);
     }
   }
 
-  Widget _selectionBar(ThemeData theme) => Row(
-        children: [
-          Text('${_selected.length} ausgewählt', style: theme.textTheme.titleSmall),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: () => setState(() => _selected.addAll(_rows.map((r) => r.trackId))),
-            child: Text(_search.text.isEmpty ? 'Alle auswählen' : 'Alle Treffer auswählen'),
-          ),
-          const Spacer(),
-          FilledButton.icon(
-            onPressed: _addSelection,
-            icon: const Icon(Icons.playlist_add),
-            label: const Text('Zu Playlist hinzufügen'),
-          ),
-          IconButton(
-            tooltip: 'Auswahl aufheben',
-            icon: const Icon(Icons.close),
-            onPressed: () => setState(_selected.clear),
-          ),
-        ],
-      );
+  static const _manage = '\u0000verwalten', _all = '\u0000alle';
+
+  Widget _tagFilterButton(ThemeData theme) {
+    final active = _tagFilter == null ? null : _tags[_tagFilter];
+    return PopupMenuButton<String>(
+      tooltip: 'Nach Tag filtern',
+      onSelected: (v) async {
+        if (v == _manage) {
+          await manageTags(context, widget.services);
+          _reload();
+          return;
+        }
+        _tagFilter = v == _all ? null : v;
+        _reload();
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: _all, child: Text('Alle Songs')),
+        for (final t in _tags.values)
+          PopupMenuItem(value: t.id, child: Row(children: [TagChip(t.name, t.color), const SizedBox(width: 8), Text('${t.trackCount}')])),
+        const PopupMenuDivider(),
+        const PopupMenuItem(value: _manage, child: Text('Tags verwalten …')),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(children: [
+          Icon(Icons.sell_outlined, color: active == null ? null : Color(active.color)),
+          const SizedBox(width: 4),
+          Text(active?.name ?? 'Tags'),
+        ]),
+      ),
+    );
+  }
+
+  /// Auswahlleiste. Unter 1000 px Breite nur Symbole mit Tooltip.
+  Widget _selectionBar(ThemeData theme) => LayoutBuilder(builder: (context, constraints) {
+        final compact = constraints.maxWidth < 1000;
+        final selectedIds = [for (final id in _tracks.ids) if (_selected.contains(id)) id];
+        void selectAll() => setState(() => _selected.addAll(_tracks.ids));
+        final allLabel = _search.text.isEmpty && _tagFilter == null ? 'Alle auswählen' : 'Alle Treffer auswählen';
+        return Row(
+          children: [
+            Text('${_selected.length} ausgewählt', style: theme.textTheme.titleSmall),
+            const SizedBox(width: 8),
+            if (compact)
+              IconButton(tooltip: allLabel, icon: const Icon(Icons.select_all), onPressed: selectAll)
+            else
+              TextButton(onPressed: selectAll, child: Text(allLabel)),
+            const Spacer(),
+            if (compact) ...[
+              IconButton(
+                tooltip: 'Tags …',
+                icon: const Icon(Icons.sell_outlined),
+                onPressed: () => editTags(context, widget.services, selectedIds),
+              ),
+              IconButton.filled(
+                tooltip: 'Zu Playlist hinzufügen',
+                icon: const Icon(Icons.playlist_add),
+                onPressed: _addSelection,
+              ),
+            ] else ...[
+              OutlinedButton.icon(
+                onPressed: () => editTags(context, widget.services, selectedIds),
+                icon: const Icon(Icons.sell_outlined),
+                label: const Text('Tags …'),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                onPressed: _addSelection,
+                icon: const Icon(Icons.playlist_add),
+                label: const Text('Zu Playlist hinzufügen'),
+              ),
+            ],
+            IconButton(
+              tooltip: 'Auswahl aufheben',
+              icon: const Icon(Icons.close),
+              onPressed: () => setState(_selected.clear),
+            ),
+          ],
+        );
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +249,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ),
               const SizedBox(width: 8),
+              _tagFilterButton(theme),
               PopupMenuButton<LibrarySort>(
                 tooltip: 'Sortieren',
                 initialValue: _sort,
@@ -213,7 +284,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ? Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      _search.text.isEmpty ? '$_total Songs' : '${_rows.length} von $_total Songs',
+                      _search.text.isEmpty && _tagFilter == null ? '$_total Songs' : '${_tracks.length} von $_total Songs',
                       style: theme.textTheme.bodySmall,
                     ),
                   )
@@ -222,10 +293,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
         Expanded(
           child: TrackList(
-            rows: _rows,
+            count: _tracks.length,
+            rowAt: _tracks.row,
             menu: (r) => TrackMenu(services: widget.services, row: r),
             selected: _selected,
             onToggle: _toggle,
+            tags: _tags,
           ),
         ),
       ],

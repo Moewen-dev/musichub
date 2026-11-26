@@ -143,5 +143,44 @@ void main() {
       expect(store.resolve(s, 'tidal'), 't1', reason: 'Bestätigung wieder da');
       expect(q.tracks().firstWhere((r) => r.trackId == s).durationMs, isNull);
     });
+
+    test('Suche im Hintergrund-Isolate liefert dasselbe', () async {
+      w.upsertTrack(track('spotify', 's1', 'Halo', 'Beyoncé'));
+      w.upsertTrack(track('tidal', 't1', 'Halo', 'Beyoncé'));
+      final background = await finder.findInBackground();
+      expect(background.map((p) => '${p.a}|${p.b}'), finder.find().map((p) => '${p.a}|${p.b}'));
+      expect(background, hasLength(1));
+    });
+
+    test('Aufteilen trennt eine Dienst-Fassung samt Likes und Playlist-Einträgen ab', () {
+      final s = w.upsertTrack(track('spotify', 's1', 'Halo', 'Beyoncé', sec: 261));
+      final t = w.upsertTrack(track('tidal', 't1', 'Halo - Live', 'Beyoncé', sec: 300));
+      w.markSaved('tidal', 'track', t, DateTime(2024));
+      final tidalList = w.upsertPlaylist(const RemotePlaylist(service: 'tidal', id: 'p', name: 'Live')).id;
+      w.replacePlaylistItems(tidalList, [RemoteEntry(t)]);
+      final own = PlaylistEditor(db).create('Eigene');
+      PlaylistEditor(db).addTracks(own, [t]);
+      finder.merge(s, t); // versehentlich zusammengeführt
+      expect(finder.versionsOf(s), hasLength(2));
+
+      final split = finder.split(s, 'tidal', 't1');
+      expect(q.trackCount(), 2);
+      final newRow = q.tracks(ids: {split}).single;
+      expect(newRow.title, 'Halo - Live');
+      expect(newRow.services, {'tidal'});
+      expect(newRow.durationMs, 300000);
+      expect(q.tracks(ids: {s}).single.services, {'spotify'});
+      expect(q.likedCount('tidal'), 1);
+      expect(db.raw.select("SELECT entity_id FROM library_item WHERE service = 'tidal'").single['entity_id'], split);
+      expect(q.tracks(playlistId: tidalList).single.trackId, split, reason: 'importierte Tidal-Playlist');
+      expect(q.tracks(playlistId: own).single.trackId, s, reason: 'eigene Playlist bleibt beim Original');
+      expect(finder.find(), isEmpty, reason: 'Paar gilt danach als „keine Duplikate“');
+      expect(() => finder.split(s, 'spotify', 's1'), throwsStateError, reason: 'nur noch eine Fassung');
+
+      expect(finder.undo.undoLast(), 'Song aufgeteilt');
+      expect(q.trackCount(), 1);
+      expect(q.tracks().single.services, {'spotify', 'tidal'});
+      expect(q.tracks(playlistId: tidalList).single.trackId, s);
+    });
   });
 }

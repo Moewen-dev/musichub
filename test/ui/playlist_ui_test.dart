@@ -70,11 +70,11 @@ void main() {
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
     expect(find.text('1 ausgewählt'), findsOneWidget);
-    await tester.tap(find.text('Alle auswählen'));
+    await tester.tap(find.byTooltip('Alle auswählen')); // kompakte Leiste
     await tester.pumpAndSettle();
     expect(find.text('2 ausgewählt'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Zu Playlist hinzufügen'));
+    await tester.tap(find.byTooltip('Zu Playlist hinzufügen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Neue Playlist …'));
     await tester.pumpAndSettle();

@@ -120,6 +120,10 @@ class LibraryWriter {
 
   static String? _blankToNull(String? s) => s == null || s.trim().isEmpty ? null : s;
 
+  /// Legt immer einen neuen Song an (ohne Dienst-Zuordnung), z. B. beim
+  /// Aufteilen eines zusammengeführten Songs.
+  String createTrack(RemoteTrack t) => _createTrack(t);
+
   String _createTrack(RemoteTrack t) {
     final albumId = t.album == null ? null : upsertAlbum(t.service, t.album!);
     final id = _insertSynced('track', {

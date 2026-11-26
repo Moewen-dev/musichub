@@ -12,6 +12,9 @@ import '../core/log/app_logger.dart';
 import '../core/matching/match_engine.dart';
 import '../core/matching/match_store.dart';
 import '../core/secrets/secret_store.dart';
+import '../core/sync/favorites_sync.dart';
+import '../core/sync/playlist_sync.dart';
+import '../core/sync/sync_remote.dart';
 import '../platform/secure_secret_store.dart';
 import '../services/spotify/spotify_api.dart';
 import '../services/spotify/spotify_export_importer.dart';
@@ -20,6 +23,7 @@ import '../services/spotify/spotify_match_target.dart';
 import '../services/tidal/tidal_api.dart';
 import '../services/tidal/tidal_importer.dart';
 import '../services/tidal/tidal_match_target.dart';
+import '../services/tidal/tidal_sync_remote.dart';
 import 'service_connection.dart';
 import 'service_definitions.dart';
 
@@ -35,7 +39,9 @@ class AppServices {
     required this.tidal,
     this.dataDirectory,
     this.openUrl = openInBrowser,
+    this.useIsolates = true,
   }) {
+    syncRemote = _defaultSyncRemote;
     _registerJobs();
   }
 
@@ -90,6 +96,7 @@ class AppServices {
       spotify: connection(spotifyDefinition),
       tidal: connection(tidalDefinition),
       openUrl: (_) async {},
+      useIsolates: false,
     );
     services.jobs.start();
     return services;
@@ -110,6 +117,9 @@ class AppServices {
 
   /// Öffnet Links (Browser bzw. Spotify-/Tidal-App). In Tests ohne Wirkung.
   final Future<void> Function(Uri url) openUrl;
+
+  /// Rechenintensives im Hintergrund-Isolate (in Widget-Tests aus).
+  final bool useIsolates;
 
   /// Link zum Song im Dienst, zum Anhören in der Spotify-/Tidal-App.
   static Uri trackUrl(String service, String serviceTrackId) => service == SpotifyConfig.service
@@ -146,6 +156,34 @@ class AppServices {
         TidalConfig.service => TidalMatchTarget(TidalApi(tidal.client())),
         _ => throw ArgumentError('Unbekannter Dienst: $service'),
       };
+
+  /// Dienste, in die schon geschrieben werden kann (M6: Tidal zuerst).
+  static const syncServices = {TidalConfig.service};
+
+  /// Schreib-Adapter je Zieldienst. In Tests austauschbar.
+  SyncRemote Function(String service) syncRemote = _noRemote;
+
+  static SyncRemote _noRemote(String service) => throw UnsupportedError('Sync nach $service folgt');
+
+  SyncRemote _defaultSyncRemote(String service) => switch (service) {
+        TidalConfig.service => TidalSyncRemote(TidalApi(tidal.client())),
+        _ => throw UnsupportedError('Sync nach $service folgt'),
+      };
+
+  /// Sync einer Playlist, mit Auto-Backup vor jedem Lauf.
+  PlaylistSync playlistSync(String service) => PlaylistSync(
+        db: database,
+        remote: syncRemote(service),
+        beforeSync: () => backups.create(reason: 'vor-sync'),
+        logger: logger,
+      );
+
+  FavoritesSync favoritesSync(String service) => FavoritesSync(
+        db: database,
+        remote: syncRemote(service),
+        beforeSync: () => backups.create(reason: 'vor-sync'),
+        logger: logger,
+      );
 
   /// Verbindung zu einem Zieldienst (für Anzeige „verbunden?“).
   ServiceConnection connectionFor(String service) => service == SpotifyConfig.service ? spotify : tidal;
