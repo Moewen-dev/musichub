@@ -50,6 +50,7 @@ class ApiClient {
     Future<void> Function(Duration)? sleep,
     Random? random,
     this.tag = 'api',
+    this.defaultHeaders = const {},
   })  : _http = httpClient ?? HttpClient(),
         _logger = logger ?? AppLogger.silent,
         _sleep = sleep ?? Future.delayed,
@@ -61,6 +62,9 @@ class ApiClient {
   final Duration timeout;
   final Duration maxRetryAfter;
   final String tag;
+
+  /// Wird bei jeder Anfrage gesetzt (z. B. JSON:API-`Accept`-Header).
+  final Map<String, String> defaultHeaders;
   final HttpClient _http;
   final AppLogger _logger;
   final Future<void> Function(Duration) _sleep;
@@ -68,30 +72,33 @@ class ApiClient {
 
   /// Löst [pathOrUrl] relativ zur [baseUri] auf. Absolute URLs (z. B. `next`
   /// bei Paginierung) werden unverändert übernommen.
-  Uri resolve(String pathOrUrl, [Map<String, String>? query]) {
+  ///
+  /// Werte in [query] sind `String` oder `Iterable<String>` (Liste →
+  /// wiederholter Parameter, z. B. `filter[id]=1&filter[id]=2`).
+  Uri resolve(String pathOrUrl, [Map<String, Object>? query]) {
     final uri = pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')
         ? Uri.parse(pathOrUrl)
         : baseUri.resolve(pathOrUrl);
     if (query == null || query.isEmpty) return uri;
-    return uri.replace(queryParameters: {...uri.queryParameters, ...query});
+    return uri.replace(queryParameters: <String, Object>{...uri.queryParametersAll, ...query});
   }
 
-  Future<Object?> getJson(String pathOrUrl, {Map<String, String>? query}) async =>
+  Future<Object?> getJson(String pathOrUrl, {Map<String, Object>? query}) async =>
       (await send('GET', pathOrUrl, query: query)).json;
 
-  Future<Object?> postJson(String pathOrUrl, Object? body, {Map<String, String>? query}) async =>
+  Future<Object?> postJson(String pathOrUrl, Object? body, {Map<String, Object>? query}) async =>
       (await send('POST', pathOrUrl, jsonBody: body, query: query)).json;
 
-  Future<Object?> putJson(String pathOrUrl, Object? body, {Map<String, String>? query}) async =>
+  Future<Object?> putJson(String pathOrUrl, Object? body, {Map<String, Object>? query}) async =>
       (await send('PUT', pathOrUrl, jsonBody: body, query: query)).json;
 
-  Future<Object?> deleteJson(String pathOrUrl, {Object? body, Map<String, String>? query}) async =>
+  Future<Object?> deleteJson(String pathOrUrl, {Object? body, Map<String, Object>? query}) async =>
       (await send('DELETE', pathOrUrl, jsonBody: body, query: query)).json;
 
   Future<ApiResponse> send(
     String method,
     String pathOrUrl, {
-    Map<String, String>? query,
+    Map<String, Object>? query,
     Object? jsonBody,
     Map<String, String> headers = const {},
   }) async {
@@ -147,10 +154,11 @@ class ApiClient {
     if (token != null) {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
     }
+    defaultHeaders.forEach(request.headers.set);
     headers.forEach(request.headers.set);
     if (jsonBody != null) {
       final bytes = utf8.encode(jsonEncode(jsonBody));
-      request.headers.contentType = ContentType('application', 'json', charset: 'utf-8');
+      request.headers.contentType ??= ContentType('application', 'json', charset: 'utf-8');
       request.contentLength = bytes.length;
       request.add(bytes);
     }

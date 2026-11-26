@@ -11,7 +11,32 @@
 /// - `hlc` TEXT = Hybrid Logical Clock der letzten Änderung
 const List<String> migrations = [
   _v1Initial,
+  _v2ServiceMapping,
 ];
+
+/// v2 (M2): Zuordnung Dienst-ID → eigene ID für Künstler/Alben, Herkunfts-
+/// infos für importierte Playlists.
+const _v2ServiceMapping = '''
+CREATE TABLE service_entity (
+  service     TEXT NOT NULL,
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('artist', 'album')),
+  service_id  TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  PRIMARY KEY (service, entity_type, service_id)
+) STRICT;
+
+-- Snapshot-Kennung des Dienstes: unverändert → Inhalte nicht neu laden.
+ALTER TABLE playlist ADD COLUMN origin_snapshot TEXT;
+-- Besitzer laut Dienst (Anzeigename).
+ALTER TABLE playlist ADD COLUMN origin_owner TEXT;
+-- 0 = Inhalte per API nicht lesbar (fremde Playlist, Spotify-Einschränkung).
+ALTER TABLE playlist ADD COLUMN origin_readable INTEGER NOT NULL DEFAULT 1;
+
+CREATE UNIQUE INDEX idx_playlist_origin ON playlist(origin_service, origin_id)
+  WHERE origin_id IS NOT NULL;
+CREATE INDEX idx_artist_name ON artist(name COLLATE NOCASE);
+CREATE INDEX idx_library_item_service ON library_item(service, entity_type);
+''';
 
 const _syncColumns = '''
   created_at  INTEGER NOT NULL,

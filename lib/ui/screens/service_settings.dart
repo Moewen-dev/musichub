@@ -1,0 +1,200 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_services.dart';
+import '../../app/service_connection.dart';
+import '../../core/library/library_query.dart';
+
+/// Zusätzliche Aktion, die unabhängig von der Anmeldung verfügbar ist
+/// (z. B. Datenexport importieren).
+class ServiceExtraAction {
+  const ServiceExtraAction({required this.label, required this.icon, required this.onPressed});
+  final String label;
+  final IconData icon;
+  final Future<void> Function() onPressed;
+}
+
+/// Einrichtung, Verbindung und Import für einen Dienst (Spotify, Tidal …).
+class ServiceSettings extends StatefulWidget {
+  const ServiceSettings({
+    super.key,
+    required this.services,
+    required this.connection,
+    required this.color,
+    required this.redirectUri,
+    required this.dashboardUrl,
+    required this.setupSteps,
+    required this.importJobType,
+    this.note,
+    this.extraActions = const [],
+  });
+
+  final AppServices services;
+  final ServiceConnection connection;
+  final Color color;
+  final Uri redirectUri;
+  final Uri dashboardUrl;
+
+  /// Schritt 1 der Anleitung (wo die App angelegt wird).
+  final String setupSteps;
+  final String importJobType;
+  final String? note;
+  final List<ServiceExtraAction> extraActions;
+
+  @override
+  State<ServiceSettings> createState() => _ServiceSettingsState();
+}
+
+class _ServiceSettingsState extends State<ServiceSettings> {
+  late final _clientId = TextEditingController(text: widget.connection.clientId ?? '');
+  String? _clientIdError;
+  bool _busy = false;
+
+  ServiceConnection get _c => widget.connection;
+  String get _label => _c.definition.label;
+
+  @override
+  void dispose() {
+    _clientId.dispose();
+    super.dispose();
+  }
+
+  void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _run(Future<void> Function() action, {required String errorPrefix}) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e, stack) {
+      widget.services.logger.error(_c.definition.id, errorPrefix, e, stack);
+      if (mounted) _snack('$errorPrefix: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _saveClientId() async {
+    try {
+      await _c.setClientId(_clientId.text);
+      setState(() => _clientIdError = null);
+      _snack('Client-ID gespeichert');
+    } on ArgumentError catch (e) {
+      setState(() => _clientIdError = e.message as String?);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _c,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final liked = LibraryQuery(widget.services.database).likedCount(_c.definition.id);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              leading: Icon(Icons.music_note, color: widget.color),
+              title: Text(_label),
+              subtitle: Text(
+                _c.isConnected
+                    ? 'Verbunden${_c.userName == null ? '' : ' als ${_c.userName}'} · $liked Lieblingssongs in der Bibliothek'
+                    : _c.hasClientId
+                        ? 'Nicht verbunden'
+                        : 'Noch nicht eingerichtet',
+              ),
+            ),
+            if (!_c.isConnected)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Einrichtung (einmalig)', style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 4),
+                    Text('1. ${widget.setupSteps}\n2. Diese Redirect-URI eintragen:'),
+                    Row(
+                      children: [
+                        Expanded(child: SelectableText(widget.redirectUri.toString())),
+                        IconButton(
+                          tooltip: 'Kopieren',
+                          icon: const Icon(Icons.copy, size: 18),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: widget.redirectUri.toString()));
+                            _snack('Redirect-URI kopiert');
+                          },
+                        ),
+                      ],
+                    ),
+                    const Text('3. Die Client-ID der App hier einfügen:'),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _clientId,
+                            decoration: InputDecoration(
+                              labelText: '$_label-Client-ID',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                              errorText: _clientIdError,
+                            ),
+                            onSubmitted: (_) => _saveClientId(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(onPressed: _saveClientId, child: const Text('Speichern')),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    TextButton.icon(
+                      onPressed: () => AppServices.openInBrowser(widget.dashboardUrl),
+                      icon: const Icon(Icons.open_in_new, size: 16),
+                      label: Text('$_label-Entwicklerportal öffnen'),
+                    ),
+                    if (widget.note != null) Text(widget.note!, style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (!_c.isConnected)
+                    FilledButton.icon(
+                      onPressed: _busy || !_c.hasClientId
+                          ? null
+                          : () => _run(_c.connect, errorPrefix: 'Anmeldung fehlgeschlagen'),
+                      icon: const Icon(Icons.login),
+                      label: Text('Mit $_label verbinden'),
+                    ),
+                  if (_c.isConnected) ...[
+                    FilledButton.icon(
+                      onPressed: () => widget.services.jobs.enqueue(widget.importJobType),
+                      icon: const Icon(Icons.download),
+                      label: Text('$_label-Bibliothek importieren'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _run(_c.disconnect, errorPrefix: 'Trennen fehlgeschlagen'),
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Trennen'),
+                    ),
+                  ],
+                  for (final a in widget.extraActions)
+                    OutlinedButton.icon(
+                      onPressed: () => _run(a.onPressed, errorPrefix: a.label),
+                      icon: Icon(a.icon),
+                      label: Text(a.label),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

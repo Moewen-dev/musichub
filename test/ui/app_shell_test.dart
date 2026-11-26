@@ -29,9 +29,12 @@ void main() {
     await pumpAt(tester, const Size(1000, 900));
     await tester.tap(find.text('Einstellungen').first);
     await tester.pumpAndSettle();
+    final scrollable =
+        find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Backup jetzt erstellen'), 200, scrollable: scrollable);
     expect(find.text('Schema-Version ${services.database.schemaVersion}'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text(services.database.deviceId), 200, scrollable: scrollable);
     expect(find.text(services.database.deviceId), findsOneWidget);
-    expect(find.text('Backup jetzt erstellen'), findsOneWidget);
   });
 
   testWidgets('Schmal (Handy): Menü statt Seitenleiste', (tester) async {

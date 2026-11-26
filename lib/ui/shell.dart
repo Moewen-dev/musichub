@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_services.dart';
+import 'screens/library_screen.dart';
 import 'screens/placeholder_screen.dart';
+import 'screens/playlists_screen.dart';
 import 'screens/settings_screen.dart';
+import 'widgets/job_banner.dart';
 
 /// Ab dieser Breite: Desktop-Layout mit Seitenleiste, darunter Menü.
 const double kWideLayoutBreakpoint = 840;
@@ -38,17 +41,12 @@ class _AppShellState extends State<AppShell> {
   Widget _page() {
     switch (_index) {
       case 0:
-        return const PlaceholderScreen(
-          title: 'Bibliothek',
-          icon: Icons.library_music,
-          text: 'Hier erscheinen deine Songs, sobald ein Dienst verbunden ist (M2).',
+        return LibraryScreen(
+          services: widget.services,
+          onOpenSettings: () => _select(_destinations.length - 1),
         );
       case 1:
-        return const PlaceholderScreen(
-          title: 'Playlists',
-          icon: Icons.queue_music,
-          text: 'Eigene Playlists und Ordner (M5).',
-        );
+        return PlaylistsScreen(services: widget.services);
       case 2:
         return const PlaceholderScreen(
           title: 'Prüfliste',
@@ -108,6 +106,7 @@ class _AppShellState extends State<AppShell> {
           Expanded(child: _page()),
         ],
       ),
+      bottomNavigationBar: JobBanner(jobs: widget.services.jobs),
     );
   }
 
@@ -134,6 +133,7 @@ class _AppShellState extends State<AppShell> {
         ],
       ),
       body: _page(),
+      bottomNavigationBar: JobBanner(jobs: widget.services.jobs),
     );
   }
 }

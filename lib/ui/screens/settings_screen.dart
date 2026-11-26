@@ -1,6 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:file_selector/file_selector.dart';
+
 import '../../app/app_services.dart';
+import '../../services/spotify/spotify_api.dart';
+import '../../services/spotify/spotify_export_importer.dart';
+import '../../services/spotify/spotify_importer.dart';
+import '../../services/tidal/tidal_api.dart';
+import '../../services/tidal/tidal_importer.dart';
+import 'service_settings.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.services});
@@ -15,6 +23,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _backupRunning = false;
 
   AppServices get _s => widget.services;
+
+  Future<void> _importSpotifyExport() async {
+    final file = await openFile(acceptedTypeGroups: const [
+      XTypeGroup(label: 'Spotify-Datenexport (ZIP)', extensions: ['zip']),
+    ]);
+    if (file == null) return;
+    _s.jobs.enqueue(SpotifyExportImporter.jobType, {'path': file.path});
+  }
 
   Future<void> _createBackup() async {
     setState(() => _backupRunning = true);
@@ -44,14 +60,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         Text('Einstellungen', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 16),
-        const _Section(
+        _Section(
           title: 'Dienste',
           children: [
-            ListTile(
-              leading: Icon(Icons.link),
-              title: Text('Dienste verbinden'),
-              subtitle: Text('Spotify und Tidal folgen in M2/M3.'),
-              enabled: false,
+            ServiceSettings(
+              services: _s,
+              connection: _s.tidal,
+              color: const Color(0xFF00C8C8),
+              redirectUri: TidalConfig.redirectUri,
+              dashboardUrl: Uri.parse('https://developer.tidal.com/dashboard'),
+              setupSteps: 'Im Tidal-Developer-Portal eine App anlegen und die Scopes '
+                  '„user.read, collection.read/write, playlists.read/write, search.read“ aktivieren.',
+              importJobType: TidalImporter.jobType,
+            ),
+            const Divider(height: 1),
+            ServiceSettings(
+              services: _s,
+              connection: _s.spotify,
+              color: const Color(0xFF1DB954),
+              redirectUri: SpotifyConfig.redirectUri,
+              dashboardUrl: Uri.parse('https://developer.spotify.com/dashboard'),
+              setupSteps: 'Im Spotify-Developer-Dashboard eine App anlegen (Web API auswählen).',
+              importJobType: SpotifyImporter.jobType,
+              note: 'Hinweis: Spotify verlangt für eigene Entwickler-Apps ein Premium-Abo des '
+                  'App-Besitzers. Ohne Premium: den Datenexport importieren.',
+              extraActions: [
+                ServiceExtraAction(
+                  label: 'Datenexport importieren (ZIP)',
+                  icon: Icons.folder_zip_outlined,
+                  onPressed: _importSpotifyExport,
+                ),
+              ],
             ),
           ],
         ),

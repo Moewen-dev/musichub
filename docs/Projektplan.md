@@ -37,13 +37,20 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - **Ergebnis:** Startbare App mit Navigation auf Windows und Linux.
 
 ### M2 · Spotify-Import (M)
-- [ ] Spotify-Adapter: Playlists, Items, Liked Songs, Alben, Künstler
-- [ ] Import-Job → `service_track` + kanonische `track`-Einträge (ISRC)
-- [ ] Bibliotheksansicht (virtualisierte Tabelle, FTS5-Suche, Filter)
+- [x] Spotify-Adapter (Endpunkte Stand 02/2026): Playlists, Items, Liked Songs, Alben, Künstler
+- [x] Import-Job → `service_track` + kanonische `track`-Einträge (ISRC), Snapshot-Abgleich, zurückgenommene Likes, Wiederaufnahme
+- [x] Import aus Datenexport „Kontodaten“ (ZIP, ohne API/Premium)
+- [x] Bibliotheksansicht (virtualisierte Liste, FTS5-Suche, Sortierung), Playlist-Liste + Detail, Fortschrittsanzeige
+- [ ] Test mit echtem Spotify-Konto (braucht Client-ID bzw. Datenexport)
+- [ ] Offen (→ M5): Komplette Liste bei 50k Songs braucht ~300 ms (Ziel < 200 ms), Suche 24 ms. Lösung z. B. vorberechnete Anzeige-Spalten oder Laden in Seiten.
 - **Ergebnis:** Deine komplette Spotify-Bibliothek ist in der App. ✅ Abnahme 1
 
 ### M3 · Tidal-Import (M)
-- [ ] Tidal-Adapter Lesen (Playlists, Favoriten), Herkunfts-Icons
+- [x] API anhand der offiziellen OpenAPI-Spezifikation geprüft (Endpunkte, Scopes, Limits)
+- [x] Tidal-Adapter Lesen (JSON:API): Favoriten-Songs/-Alben/-Künstler, eigene + gespeicherte Playlists, Details in Paketen à 20, nur unbekannte Songs nachladen
+- [x] Gleiche ISRC wie bei Spotify → ein Song mit beiden Diensten, Herkunfts-Icons
+- [x] Einstellungen für Spotify und Tidal vereinheitlicht (eine Verbindungsklasse, eine Ansicht)
+- [ ] Test mit echtem Tidal-Konto (Client-ID, Redirect-URI im Portal)
 - **Ergebnis:** Spotify + Tidal zusammen in einer Bibliothek.
 
 ### M4 · Matching-Engine (L) – Herzstück
@@ -65,9 +72,12 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - **Ergebnis:** Playlist in der App → Klick → aktuell in Tidal. ✅ Abnahme 2
 - 🎯 **MVP erreicht, das Kernziel ist erfüllt.**
 
-### M7 · Historie & Statistiken (M)
-- [ ] ZIP-Parser im Isolate → `play_event`, fehlende Tracks per API nachladen
-- [ ] Statistik-Seite (Top-Listen, Hörzeit-Diagramm mit `CustomPaint`), „Als Playlist speichern“
+### M7 · Historie & Statistiken (L)
+- [ ] Spotify: ZIP-Parser der erweiterten Streaming-Historie im Isolate → `play_event`, fehlende Tracks per API nachladen. Quelle: die Original-JSON-Dateien, die damals zu stats.fm hochgeladen wurden, oder neu bei Spotify anfordern.
+- [ ] **Last.fm (Tidal-Historie):** API-Key-Einrichtung, Import über `user.getRecentTracks` (seitenweise, inkrementell, Checkpoints), Dauer über `track.getInfo`, Test mit echtem Konto inkl. versteckter Historie
+- [ ] Doppelte Wiedergaben aus Spotify + Last.fm erkennen (Zeitfenster-Regel, Pflichtenheft Kap. 3.3a)
+- [ ] Statistik-Seite (Top-Listen, Hörzeit-Diagramm mit `CustomPaint`), „Als Playlist speichern“, Hinweis „Daten von Last.fm“
+- Kann vorgezogen werden: Der Last.fm-Import hängt nur von M1/M2 ab. Die Verknüpfung mit Bibliotheks-Songs wird aber erst mit M4 (Matching) gut.
 - **Ergebnis:** ✅ Abnahme 4
 
 ### M8 · Freunde-&-Familie-tauglich (M)
