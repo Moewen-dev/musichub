@@ -1,0 +1,159 @@
+# Baut alle Pakete: Android-APK, Linux (AppImage + tar.gz), Windows
+# (Installer + ZIP).
+#
+# - Tag `vX.Y.Z` pushen  → baut alles und legt ein GitHub-Release an.
+#   Die Version im Tag muss zu `version:` in pubspec.yaml passen.
+# - Manuell starten (Actions → Release → Run workflow) → baut nur,
+#   die Dateien liegen dann als Artefakte am Lauf.
+#
+# Optional unter Settings → Secrets and variables → Actions → Variables:
+#   MUSICHUB_UPDATE_URL  Adresse der latest.json auf dem vServer.
+#                         Ohne: keine Update-Prüfung in der App.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  UPDATE_URL: ${{ vars.MUSICHUB_UPDATE_URL }}
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version prüfen
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml | head -1)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zu pubspec.yaml (Version $version)."
+            exit 1
+          fi
+
+  test:
+    name: Tests
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '${{ env.FLUTTER_VERSION }}'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    name: Android (APK)
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '${{ env.FLUTTER_VERSION }}'
+          channel: stable
+          cache: true
+      - name: APK bauen
+        run: |
+          defines=(--dart-define=MUSICHUB_VERSION="${{ needs.version.outputs.version }}")
+          [ -n "$UPDATE_URL" ] && defines+=(--dart-define=MUSICHUB_UPDATE_URL="$UPDATE_URL")
+          flutter build apk --release "${defines[@]}"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/MusicHub-${{ needs.version.outputs.version }}-Android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux (AppImage)
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux-Build-Pakete
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libjsoncpp-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '${{ env.FLUTTER_VERSION }}'
+          channel: stable
+          cache: true
+      - name: AppImage bauen
+        env:
+          # Runner haben kein FUSE: appimagetool entpackt sich selbst.
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: bash installer/linux/build_appimage.sh "$UPDATE_URL"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows (Installer)
+    needs: [version, test]
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '${{ env.FLUTTER_VERSION }}'
+          channel: stable
+          cache: true
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Installer bauen
+        shell: pwsh
+        run: ./tool/release_windows.ps1 -UpdateUrl "$env:UPDATE_URL"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: GitHub-Release
+    if: github.ref_type == 'tag'
+    needs: [version, android, linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "MusicHub ${{ needs.version.outputs.version }}" \
+            --generate-notes
