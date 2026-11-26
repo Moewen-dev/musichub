@@ -18,11 +18,11 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 
 ### M0 · Vorbereitung (S)
 - [x] Flutter SDK 3.50.1 + VS 2022 Build Tools installiert, `flutter doctor` für Windows grün
-- [ ] Windows-Entwicklermodus einschalten (nötig für Plugins/Windows-Build)
+- [x] Windows-Entwicklermodus einschalten (nötig für Plugins/Windows-Build)
 - [ ] Spotify- und Tidal-Entwickler-App anlegen. Dabei Screenshots für den späteren Einrichtungsassistenten machen.
 - [x] Aktuelle API-Bedingungen prüfen. **Ergebnis: Go.** Spotify mit Einschränkungen (Premium für Besitzer, 5 Nutzer, keine Batch-Abfragen, nur eigene Playlists), Details in Pflichtenheft Kap. 3.2. Tidal: PKCE bestätigt, Endpunkte werden in M3 geprüft.
 - [ ] Klären: Hast du (noch) Spotify Premium? Ohne Premium läuft der Spotify-Import über den Datenexport „Kontodaten“, zusätzlich zur Streaming-Historie anfordern.
-- [ ] **Privates** Git-Repo anlegen, Dokumente ablegen
+- [x] **Privates** Git-Repo anlegen, Dokumente ablegen
 - **Ergebnis:** Entwicklungsumgebung läuft, Client-IDs vorhanden, offene Punkte geklärt.
 
 ### M1 · Grundgerüst (M)
@@ -50,7 +50,7 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [x] Tidal-Adapter Lesen (JSON:API): Favoriten-Songs/-Alben/-Künstler, eigene + gespeicherte Playlists, Details in Paketen à 20, nur unbekannte Songs nachladen
 - [x] Gleiche ISRC wie bei Spotify → ein Song mit beiden Diensten, Herkunfts-Icons
 - [x] Einstellungen für Spotify und Tidal vereinheitlicht (eine Verbindungsklasse, eine Ansicht)
-- [ ] Test mit echtem Tidal-Konto (Client-ID, Redirect-URI im Portal)
+- [x] Test mit echtem Tidal-Konto (Client-ID, Redirect-URI im Portal)
 - **Ergebnis:** Spotify + Tidal zusammen in einer Bibliothek.
 
 ### M4 · Matching-Engine (L) – Herzstück
@@ -89,7 +89,7 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [ ] Spotify: fehlende Tracks per API nachladen (nur bei Bedarf, wartet auf Premium)
 - [ ] Praxistest mit echten Spotify-Historie-Dateien
 - [x] **Last.fm (Tidal-Historie):** API-Key-Einrichtung, Import über `user.getRecentTracks` (seitenweise, inkrementell, Checkpoints), Dauer über `track.getInfo`, Erkennung versteckter Historie (Fehler 17), „Last.fm-Daten löschen“
-- [ ] Last.fm: Test mit echtem Konto
+- [x] Last.fm: Test mit echtem Konto
 - [x] Doppelte Wiedergaben aus Spotify + Last.fm erkennen (Zeitfenster-Regel, Pflichtenheft Kap. 3.3a), ebenso Kontodaten- neben erweiterter Historie; Option „Last.fm nur für Tage ohne Spotify-Daten“
 - [x] Statistik-Seite (Zeitraum/Jahr, Kennzahlen, Top-Songs/-Künstler/-Alben, Hörzeit-Diagramm mit `CustomPaint` und Hover), „Als Playlist speichern“, Hinweis „Daten von Last.fm“, Mindestdauer einstellbar (10/30/60 s)
 - Kann vorgezogen werden: Der Last.fm-Import hängt nur von M1/M2 ab. Die Verknüpfung mit Bibliotheks-Songs wird aber erst mit M4 (Matching) gut.
