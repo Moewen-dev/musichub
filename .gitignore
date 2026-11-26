@@ -49,3 +49,19 @@ app.*.map.json
 
 # Release-Dateien (tool/release_windows.ps1, installer/linux/build_appimage.sh)
 /dist/
+
+# Persönliche Daten und Zugangsdaten nie einchecken
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+/backups/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.jks
+key.properties
+local.properties
