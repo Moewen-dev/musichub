@@ -73,7 +73,7 @@ class _SyncScreenState extends State<SyncScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Sync', style: theme.textTheme.headlineSmall)),
+            Expanded(child: isWideLayout(context) ? Text('Sync', style: theme.textTheme.headlineSmall) : const SizedBox()),
             TextButton.icon(
               onPressed: () => showSyncLog(context, widget.services),
               icon: const Icon(Icons.history, size: 18),

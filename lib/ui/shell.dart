@@ -18,9 +18,6 @@ import 'theme.dart';
 import 'widgets/job_banner.dart';
 import 'widgets/track_actions.dart';
 
-/// Ab dieser Breite: Desktop-Layout mit Seitenleiste, darunter Menü.
-const double kWideLayoutBreakpoint = 840;
-
 /// Ab dieser Breite: Seitenleiste mit ausgeschriebenen Bereichen.
 const double kExtendedRailBreakpoint = 1200;
 
@@ -160,7 +157,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= kWideLayoutBreakpoint;
+    final wide = isWideLayout(context);
     // Strg+Z: letzte Bearbeitung rückgängig (Textfelder behandeln es selbst).
     return CallbackShortcuts(
       bindings: {

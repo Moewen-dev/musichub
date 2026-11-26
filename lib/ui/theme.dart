@@ -206,3 +206,9 @@ ThemeData buildHubTheme() {
     ),
   );
 }
+
+/// Ab dieser Breite: Desktop-Layout mit Seitenleiste, darunter Menü und
+/// App-Leiste (die dann schon den Titel der Seite zeigt).
+const double kWideLayoutBreakpoint = 840;
+
+bool isWideLayout(BuildContext context) => MediaQuery.sizeOf(context).width >= kWideLayoutBreakpoint;

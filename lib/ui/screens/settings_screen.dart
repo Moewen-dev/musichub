@@ -11,6 +11,7 @@ import '../../services/spotify/spotify_export_importer.dart';
 import '../../services/spotify/spotify_importer.dart';
 import '../../services/tidal/tidal_api.dart';
 import '../../services/tidal/tidal_importer.dart';
+import '../theme.dart';
 import '../widgets/sync_widgets.dart';
 import 'lastfm_settings.dart';
 import 'service_settings.dart';
@@ -120,8 +121,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Einstellungen', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 16),
+        if (isWideLayout(context)) ...[
+          Text('Einstellungen', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 16),
+        ],
         _Section(
           title: 'Dienste',
           children: [

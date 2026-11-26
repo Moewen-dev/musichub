@@ -7,6 +7,7 @@ import '../../app/app_services.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/library/library_query.dart';
 import '../../core/library/tags.dart';
+import '../theme.dart';
 import '../widgets/tag_dialogs.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
@@ -135,8 +136,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(children: [
           Icon(Icons.sell_outlined, color: active == null ? null : Color(active.color)),
-          const SizedBox(width: 4),
-          Text(active?.name ?? 'Tags'),
+          if (active != null || isWideLayout(context)) ...[
+            const SizedBox(width: 4),
+            Text(active?.name ?? 'Tags'),
+          ],
         ]),
       ),
     );
@@ -251,7 +254,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               const SizedBox(width: 8),
               _tagFilterButton(theme),
               PopupMenuButton<LibrarySort>(
-                tooltip: 'Sortieren',
+                tooltip: 'Sortieren: ${_sortLabels[_sort]}',
                 initialValue: _sort,
                 onSelected: (s) {
                   _sort = s;
@@ -262,7 +265,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ],
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(children: [const Icon(Icons.sort), const SizedBox(width: 4), Text(_sortLabels[_sort]!)]),
+                  child: Row(children: [
+                    const Icon(Icons.sort),
+                    if (isWideLayout(context)) ...[const SizedBox(width: 4), Text(_sortLabels[_sort]!)],
+                  ]),
                 ),
               ),
               IconButton(

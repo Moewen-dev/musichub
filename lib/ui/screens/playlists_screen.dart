@@ -201,11 +201,18 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
           child: Row(
             children: [
               Expanded(child: Text(_count(_playlists.length), style: theme.textTheme.titleMedium)),
-              OutlinedButton.icon(
-                onPressed: _createFolder,
-                icon: const Icon(Icons.create_new_folder_outlined),
-                label: const Text('Neuer Ordner'),
-              ),
+              if (isWideLayout(context))
+                OutlinedButton.icon(
+                  onPressed: _createFolder,
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  label: const Text('Neuer Ordner'),
+                )
+              else
+                IconButton.outlined(
+                  tooltip: 'Neuer Ordner',
+                  onPressed: _createFolder,
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                ),
               const SizedBox(width: 8),
               FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: const Text('Neue Playlist')),
             ],
@@ -238,6 +245,8 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       title: Text(p.name),
       subtitle: Text(
         p.readable ? details : '$details\nInhalte per API nicht lesbar – in Spotify in eine eigene Playlist kopieren',
+        maxLines: p.readable ? 1 : 3,
+        overflow: TextOverflow.ellipsis,
       ),
       isThreeLine: !p.readable,
       onTap: p.editable || p.itemCount > 0 ? () => _open(p) : null,

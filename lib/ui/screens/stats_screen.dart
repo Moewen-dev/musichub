@@ -176,7 +176,7 @@ class _StatsScreenState extends State<StatsScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Statistiken', style: theme.textTheme.headlineSmall)),
+            Expanded(child: isWideLayout(context) ? Text('Statistiken', style: theme.textTheme.headlineSmall) : const SizedBox()),
             PopupMenuButton<String>(
               tooltip: 'Einstellungen',
               icon: const Icon(Icons.tune),
@@ -263,6 +263,7 @@ class _StatsScreenState extends State<StatsScreen> {
           children: [
             Expanded(
               child: SegmentedButton<int>(
+                showSelectedIcon: isWideLayout(context),
                 segments: const [
                   ButtonSegment(value: 0, label: Text('Songs')),
                   ButtonSegment(value: 1, label: Text('Künstler')),
@@ -277,11 +278,18 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
             if (_tab == 0) ...[
               const SizedBox(width: 12),
-              OutlinedButton.icon(
-                onPressed: _top.isEmpty ? null : _saveAsPlaylist,
-                icon: const Icon(Icons.playlist_add),
-                label: const Text('Als Playlist speichern'),
-              ),
+              if (isWideLayout(context))
+                OutlinedButton.icon(
+                  onPressed: _top.isEmpty ? null : _saveAsPlaylist,
+                  icon: const Icon(Icons.playlist_add),
+                  label: const Text('Als Playlist speichern'),
+                )
+              else
+                IconButton.outlined(
+                  tooltip: 'Als Playlist speichern',
+                  onPressed: _top.isEmpty ? null : _saveAsPlaylist,
+                  icon: const Icon(Icons.playlist_add),
+                ),
             ],
           ],
         ),
