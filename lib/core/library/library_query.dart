@@ -12,6 +12,7 @@ class LibraryRow {
     required this.isrc,
     required this.services,
     required this.addedAt,
+    this.itemId,
   });
 
   final String trackId;
@@ -26,6 +27,10 @@ class LibraryRow {
 
   /// Frühestes „gespeichert am“ über alle Dienste.
   final DateTime? addedAt;
+
+  /// Eintrags-ID, nur bei Abfragen einer Playlist (ein Song kann mehrfach
+  /// vorkommen).
+  final String? itemId;
 }
 
 class PlaylistRow {
@@ -36,7 +41,14 @@ class PlaylistRow {
     required this.originService,
     required this.owner,
     required this.readable,
+    this.folderId,
   });
+
+  /// Ordner (`null` = oberste Ebene).
+  final String? folderId;
+
+  /// Eigene Playlist (nicht importiert) → bearbeitbar.
+  bool get editable => originService == null;
 
   final String id;
   final String name;
@@ -44,6 +56,12 @@ class PlaylistRow {
   final String? originService;
   final String? owner;
   final bool readable;
+}
+
+class FolderRow {
+  const FolderRow(this.id, this.name);
+  final String id;
+  final String name;
 }
 
 /// Lesezugriffe für die Oberfläche.
@@ -83,7 +101,7 @@ class LibraryQuery {
       args.add(match);
     }
     final dir = ascending ? 'ASC' : 'DESC';
-    final order = playlistId != null ? 'pi.sort_key' : switch (sort) {
+    final order = playlistId != null ? 'pi.sort_key, pi.id' : switch (sort) {
       LibrarySort.title => 't.title COLLATE NOCASE $dir',
       LibrarySort.artist => 'artists COLLATE NOCASE $dir, album COLLATE NOCASE, t.title COLLATE NOCASE',
       LibrarySort.album => 'album COLLATE NOCASE $dir, t.title COLLATE NOCASE',
@@ -93,7 +111,7 @@ class LibraryQuery {
     args.add(limit);
 
     final rows = db.raw.select('''
-      SELECT t.id, t.duration_ms, t.isrc,
+      SELECT t.id, t.duration_ms, t.isrc, ${playlistId != null ? 'pi.id' : 'NULL'} AS item_id,
         CASE WHEN t.version IS NULL THEN t.title ELSE t.title || ' (' || t.version || ')' END AS title,
         (SELECT group_concat(a.name, ', ' ORDER BY ta.position)
            FROM track_artist ta JOIN artist a ON a.id = ta.artist_id
@@ -123,17 +141,18 @@ class LibraryQuery {
           addedAt: r['added_at'] == null
               ? null
               : DateTime.fromMillisecondsSinceEpoch(r['added_at'] as int),
+          itemId: r['item_id'] as String?,
         ),
     ];
   }
 
   List<PlaylistRow> playlists() {
     final rows = db.raw.select('''
-      SELECT p.id, p.name, p.origin_service, p.origin_owner, p.origin_readable,
+      SELECT p.id, p.name, p.origin_service, p.origin_owner, p.origin_readable, p.folder_id,
         (SELECT COUNT(*) FROM playlist_item pi WHERE pi.playlist_id = p.id AND pi.deleted_at IS NULL) AS n
       FROM playlist p
       WHERE p.deleted_at IS NULL
-      ORDER BY p.name COLLATE NOCASE
+      ORDER BY p.origin_service IS NOT NULL, p.name COLLATE NOCASE
     ''');
     return [
       for (final r in rows)
@@ -144,9 +163,17 @@ class LibraryQuery {
           originService: r['origin_service'] as String?,
           owner: r['origin_owner'] as String?,
           readable: r['origin_readable'] == 1,
+          folderId: r['folder_id'] as String?,
         ),
     ];
   }
+
+  List<FolderRow> folders() => [
+        for (final r in db.raw.select(
+          'SELECT id, name FROM folder WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE',
+        ))
+          FolderRow(r['id'] as String, r['name'] as String),
+      ];
 
   /// Wandelt Suchtext in eine sichere FTS5-Abfrage um: jedes Wort als
   /// Präfix-Suche, alle Wörter müssen vorkommen. `null` = keine Suche.

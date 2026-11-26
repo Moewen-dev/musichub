@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/library/library_query.dart';
+import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -22,6 +24,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
   StreamSubscription<JobUpdate>? _jobs;
+  final _selected = <String>{};
+  int? _lastToggled;
 
   List<LibraryRow> _rows = const [];
   int _total = 0;
@@ -66,6 +70,53 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _search.dispose();
     super.dispose();
   }
+
+  /// Klick: einzeln umschalten. Shift+Klick: Bereich ab dem letzten Klick.
+  void _toggle(int index) {
+    final id = _rows[index].trackId;
+    setState(() {
+      final last = _lastToggled;
+      if (HardwareKeyboard.instance.isShiftPressed && last != null && last < _rows.length) {
+        final (from, to) = last < index ? (last, index) : (index, last);
+        for (var i = from; i <= to; i++) {
+          _selected.add(_rows[i].trackId);
+        }
+      } else if (!_selected.remove(id)) {
+        _selected.add(id);
+      }
+      _lastToggled = index;
+    });
+  }
+
+  Future<void> _addSelection() async {
+    // Reihenfolge wie angezeigt.
+    final ids = [for (final r in _rows) if (_selected.contains(r.trackId)) r.trackId];
+    if (await addToPlaylist(context, widget.services, ids) != null) {
+      setState(_selected.clear);
+    }
+  }
+
+  Widget _selectionBar(ThemeData theme) => Row(
+        children: [
+          Text('${_selected.length} ausgewählt', style: theme.textTheme.titleSmall),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () => setState(() => _selected.addAll(_rows.map((r) => r.trackId))),
+            child: Text(_search.text.isEmpty ? 'Alle auswählen' : 'Alle Treffer auswählen'),
+          ),
+          const Spacer(),
+          FilledButton.icon(
+            onPressed: _addSelection,
+            icon: const Icon(Icons.playlist_add),
+            label: const Text('Zu Playlist hinzufügen'),
+          ),
+          IconButton(
+            tooltip: 'Auswahl aufheben',
+            icon: const Icon(Icons.close),
+            onPressed: () => setState(_selected.clear),
+          ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -154,16 +205,27 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _search.text.isEmpty ? '$_total Songs' : '${_rows.length} von $_total Songs',
-              style: theme.textTheme.bodySmall,
-            ),
+          child: SizedBox(
+            height: 40,
+            child: _selected.isEmpty
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _search.text.isEmpty ? '$_total Songs' : '${_rows.length} von $_total Songs',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  )
+                : _selectionBar(theme),
           ),
         ),
-        const SizedBox(height: 4),
-        Expanded(child: TrackList(rows: _rows)),
+        Expanded(
+          child: TrackList(
+            rows: _rows,
+            menu: (r) => TrackMenu(services: widget.services, row: r),
+            selected: _selected,
+            onToggle: _toggle,
+          ),
+        ),
       ],
     );
   }

@@ -62,7 +62,11 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - **Ergebnis:** ≥ 95 % automatisch korrekt zugeordnet. ✅ Abnahme 3
 
 ### M5 · Kuratierung (L)
-- [ ] Eigene Playlists: anlegen, bearbeiten, Drag & Drop (Fractional Index), Ordner
+- [x] Eigene Playlists: anlegen, umbenennen, löschen, Songs hinzufügen/entfernen, Drag & Drop (Fractional Index, nur ein Eintrag ändert sich)
+- [x] Importierte Playlists schreibgeschützt (werden beim Import überschrieben), „Als eigene Playlist kopieren“
+- [x] Song-Menü in Bibliothek und Playlists: zu Playlist hinzufügen, in Spotify/Tidal anhören
+- [x] Ordner für Playlists (rein lokal, auch für importierte; Löschen lässt die Playlists stehen)
+- [x] Mehrfachauswahl in der Bibliothek (Kontrollkästchen, Shift+Klick für Bereiche, „Alle auswählen“)
 - [ ] Tags, Duplikat-Finder, Zusammenführen/Aufteilen, Undo
 - **Ergebnis:** Du kannst deine Musik in der App komplett neu sortieren.
 
