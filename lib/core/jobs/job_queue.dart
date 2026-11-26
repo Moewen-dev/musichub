@@ -75,7 +75,12 @@ class JobQueue {
     this.db, {
     this.concurrency = 1,
     AppLogger? logger,
-  }) : _logger = logger ?? AppLogger.silent;
+    String Function(Object error, String jobType)? describeError,
+  })  : _logger = logger ?? AppLogger.silent,
+        _describe = describeError ?? _defaultDescribe;
+
+  static String _defaultDescribe(Object e, String type) => e.toString();
+  final String Function(Object error, String jobType) _describe;
 
   static const _checkpointKey = '_checkpoint';
 
@@ -211,7 +216,7 @@ class JobQueue {
       status = JobStatus.cancelled;
     } catch (e, stack) {
       status = JobStatus.failed;
-      error = e.toString();
+      error = _describe(e, job.type);
       _logger.error('jobs', 'Fehler in ${job.type} ${job.id}', e, stack);
     }
 

@@ -2,11 +2,14 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_services.dart';
+import '../app/update_check.dart';
 import 'screens/library_screen.dart';
 import 'screens/placeholder_screen.dart';
 import 'screens/playlists_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/setup_wizard.dart';
+import 'screens/stats_screen.dart';
 import 'widgets/job_banner.dart';
 import 'widgets/track_actions.dart';
 
@@ -40,6 +43,52 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = 0;
+  UpdateInfo? _update;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.services;
+    s.markSetupDoneIfConfigured();
+    if (s.needsSetup) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showSetupWizard(context, s);
+      });
+    }
+    s.updateChecker?.check().then((info) {
+      if (mounted && info != null) setState(() => _update = info);
+    });
+  }
+
+  /// Hinweis auf eine neue Version über dem Seiteninhalt.
+  Widget _withUpdateBanner(Widget page) {
+    final update = _update;
+    if (update == null) return page;
+    return Column(
+      children: [
+        MaterialBanner(
+          leading: const Icon(Icons.system_update_alt),
+          content: Text(
+            'MusicHub ${update.version} ist verfügbar.${update.notes == null ? '' : '\n${update.notes}'}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                widget.services.updateChecker?.dismiss(update);
+                setState(() => _update = null);
+              },
+              child: const Text('Später'),
+            ),
+            FilledButton(
+              onPressed: () => widget.services.openUrl(update.url),
+              child: const Text('Herunterladen'),
+            ),
+          ],
+        ),
+        Expanded(child: page),
+      ],
+    );
+  }
 
   Widget _page() {
     switch (_index) {
@@ -59,10 +108,9 @@ class _AppShellState extends State<AppShell> {
           text: 'Playlists an Tidal und Spotify ausspielen (M6).',
         );
       case 4:
-        return const PlaceholderScreen(
-          title: 'Statistiken',
-          icon: Icons.insights,
-          text: 'Auswertung deiner Spotify-Hörhistorie (M7).',
+        return StatsScreen(
+          services: widget.services,
+          onOpenSettings: () => _select(_destinations.length - 1),
         );
       default:
         return SettingsScreen(services: widget.services);
@@ -112,7 +160,7 @@ class _AppShellState extends State<AppShell> {
             ],
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: _page()),
+          Expanded(child: _withUpdateBanner(_page())),
         ],
       ),
       bottomNavigationBar: JobBanner(jobs: widget.services.jobs),
@@ -141,7 +189,7 @@ class _AppShellState extends State<AppShell> {
             ),
         ],
       ),
-      body: _page(),
+      body: _withUpdateBanner(_page()),
       bottomNavigationBar: JobBanner(jobs: widget.services.jobs),
     );
   }

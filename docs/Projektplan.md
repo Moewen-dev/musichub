@@ -85,18 +85,26 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - 🎯 **MVP erreicht, das Kernziel ist erfüllt.**
 
 ### M7 · Historie & Statistiken (L)
-- [ ] Spotify: ZIP-Parser der erweiterten Streaming-Historie im Isolate → `play_event`, fehlende Tracks per API nachladen. Quelle: die Original-JSON-Dateien, die damals zu stats.fm hochgeladen wurden, oder neu bei Spotify anfordern.
-- [ ] **Last.fm (Tidal-Historie):** API-Key-Einrichtung, Import über `user.getRecentTracks` (seitenweise, inkrementell, Checkpoints), Dauer über `track.getInfo`, Test mit echtem Konto inkl. versteckter Historie
-- [ ] Doppelte Wiedergaben aus Spotify + Last.fm erkennen (Zeitfenster-Regel, Pflichtenheft Kap. 3.3a)
-- [ ] Statistik-Seite (Top-Listen, Hörzeit-Diagramm mit `CustomPaint`), „Als Playlist speichern“, Hinweis „Daten von Last.fm“
+- [x] Spotify: Parser der Streaming-Historie im Isolate → `play_event` (ZIP oder lose JSON; `Streaming_History_Audio_*`, alte `endsong_*` wie bei stats.fm, Kontodaten `StreamingHistory*`), Zuordnung über Spotify-ID, Abgleich oder Künstler + Titel (Schema v6)
+- [ ] Spotify: fehlende Tracks per API nachladen (nur bei Bedarf, wartet auf Premium)
+- [ ] Praxistest mit echten Spotify-Historie-Dateien
+- [x] **Last.fm (Tidal-Historie):** API-Key-Einrichtung, Import über `user.getRecentTracks` (seitenweise, inkrementell, Checkpoints), Dauer über `track.getInfo`, Erkennung versteckter Historie (Fehler 17), „Last.fm-Daten löschen“
+- [ ] Last.fm: Test mit echtem Konto
+- [x] Doppelte Wiedergaben aus Spotify + Last.fm erkennen (Zeitfenster-Regel, Pflichtenheft Kap. 3.3a), ebenso Kontodaten- neben erweiterter Historie; Option „Last.fm nur für Tage ohne Spotify-Daten“
+- [x] Statistik-Seite (Zeitraum/Jahr, Kennzahlen, Top-Songs/-Künstler/-Alben, Hörzeit-Diagramm mit `CustomPaint` und Hover), „Als Playlist speichern“, Hinweis „Daten von Last.fm“, Mindestdauer einstellbar (10/30/60 s)
 - Kann vorgezogen werden: Der Last.fm-Import hängt nur von M1/M2 ab. Die Verknüpfung mit Bibliotheks-Songs wird aber erst mit M4 (Matching) gut.
 - **Ergebnis:** ✅ Abnahme 4
 
 ### M8 · Freunde-&-Familie-tauglich (M)
-- [ ] Einrichtungsassistent mit Anleitung + Screenshots, Verbindungstest, verständliche Fehlermeldungen
-- [ ] Windows-Installer (Inno Setup), Linux-AppImage
-- [ ] Passwortgeschützter Download-Bereich auf dem vServer, Update-Hinweis über `latest.json`, „Fehlerbericht exportieren“
-- [ ] Linux ohne Schlüsselspeicher: Passwort-Fallback für Tokens
+- [x] Einrichtungsassistent beim Erststart (Dienste wählen, Schritt-für-Schritt-Anleitung je Dienst, Redirect-URI zum Kopieren, „Verbinden und testen“ mit Abbrechen, erster Import), jederzeit aus den Einstellungen erreichbar
+- [x] Verständliche Fehlermeldungen (Anmeldung, HTTP-Fehler, Netz, Port belegt) in Assistent, Einstellungen und Job-Leiste
+- [ ] Screenshots für den Assistenten (`assets/setup/`, Platz ist vorbereitet)
+- [x] Build-Skripte: Windows-Installer (Inno Setup, ohne Adminrechte) + ZIP, Linux-AppImage + tar.gz
+- [ ] Installer und AppImage einmal bauen und testen (Inno Setup installieren; AppImage braucht einen Linux-Rechner)
+- [x] Update-Hinweis über `latest.json` (Adresse per `--dart-define`, „Später“ je Version), „Fehlerbericht exportieren“ (ohne Namen, Tokens, Pfade)
+- [ ] Passwortgeschützter Download-Bereich auf dem vServer einrichten (Anleitung: `installer/server/README.md`)
+- [x] Linux ohne Schlüsselspeicher: Passwort-Fallback (AES-256-GCM, PBKDF2), Entsperren beim Start, „Passwort vergessen“, „nur für diese Sitzung“
+- [ ] Passwort-Fallback auf echtem Linux ohne Keyring testen
 - [ ] Test mit einer nicht-technischen Person
 - **Ergebnis:** ✅ Abnahme 5, die App kann weitergegeben werden.
 

@@ -1,15 +1,21 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_info.dart';
 import '../../app/app_services.dart';
+import '../../app/secret_backend.dart';
 import '../../services/spotify/spotify_api.dart';
 import '../../services/spotify/spotify_export_importer.dart';
 import '../../services/spotify/spotify_importer.dart';
 import '../../services/tidal/tidal_api.dart';
 import '../../services/tidal/tidal_importer.dart';
 import '../widgets/sync_widgets.dart';
+import 'lastfm_settings.dart';
 import 'service_settings.dart';
+import 'setup_wizard.dart';
+import 'stats_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.services});
@@ -49,6 +55,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) setState(() => _backupRunning = false);
     }
   }
+
+  bool _checkingUpdate = false;
+
+  void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _checkUpdate() async {
+    final checker = _s.updateChecker;
+    if (checker == null) return;
+    setState(() => _checkingUpdate = true);
+    final info = await checker.check(includeDismissed: true);
+    if (!mounted) return;
+    setState(() => _checkingUpdate = false);
+    if (info == null) return _snack('MusicHub ist aktuell (Version $appVersion).');
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Version ${info.version} ist verfügbar'),
+        content: Text(info.notes ?? 'Du hast Version $appVersion.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Später')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _s.openUrl(info.url);
+            },
+            child: const Text('Herunterladen'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportReport() async {
+    final report = _s.errorReport();
+    final location = await getSaveLocation(
+      suggestedName: report.suggestedFileName(),
+      acceptedTypeGroups: const [XTypeGroup(label: 'Textdatei', extensions: ['txt'])],
+    );
+    if (location == null) return;
+    try {
+      await File(location.path).writeAsString(report.build());
+      _s.logger.info('app', 'Fehlerbericht exportiert');
+      _snack('Fehlerbericht gespeichert. Du kannst die Datei jetzt weitergeben.');
+    } catch (e, stack) {
+      _s.logger.error('app', 'Fehlerbericht fehlgeschlagen', e, stack);
+      _snack('Fehlerbericht konnte nicht gespeichert werden: $e');
+    }
+  }
+
+  String get _secretStorage => switch (_s.secretBackend.state) {
+        SecretState.system => 'Schlüsselspeicher des Systems',
+        SecretState.password => 'mit deinem Passwort verschlüsselt',
+        SecretState.session => 'nur bis zum Beenden (nicht gespeichert)',
+        _ => 'gesperrt',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -103,8 +164,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.folder_zip_outlined,
                   onPressed: _importSpotifyExport,
                 ),
+                ServiceExtraAction(
+                  label: 'Hörhistorie importieren (ZIP/JSON)',
+                  icon: Icons.history,
+                  onPressed: () => importSpotifyHistory(_s),
+                ),
               ],
             ),
+            const Divider(height: 1),
+            LastfmSettings(services: _s),
           ],
         ),
         const SizedBox(height: 16),
@@ -140,8 +208,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 16),
         _Section(
-          title: 'Info',
+          title: 'Hilfe & Info',
           children: [
+            ListTile(
+              leading: const Icon(Icons.assistant_outlined),
+              title: const Text('Einrichtungsassistent öffnen'),
+              subtitle: const Text('Dienste Schritt für Schritt verbinden'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                await showSetupWizard(context, _s);
+                if (mounted) setState(() {});
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: const Text('Fehlerbericht exportieren'),
+              subtitle: const Text('Protokoll ohne Anmeldedaten, Namen oder Songs, zum Weitergeben bei Problemen'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _exportReport,
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.new_releases_outlined),
+              title: Text('Version $appVersion'),
+              subtitle: Text(_s.updateChecker == null ? 'Update-Prüfung in diesem Build aus' : 'Nach Updates suchen'),
+              trailing: _checkingUpdate
+                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : null,
+              onTap: _s.updateChecker == null || _checkingUpdate ? null : _checkUpdate,
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.key_outlined),
+              title: const Text('Anmeldungen gespeichert'),
+              subtitle: Text(_secretStorage),
+            ),
+            const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.devices),
               title: const Text('Geräte-ID'),

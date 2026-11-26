@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -132,6 +133,19 @@ void main() {
           ),
         ),
         throwsA(isA<OAuthException>().having((e) => e.code, 'code', 'access_denied')),
+      );
+    });
+
+    test('Abbrechen in der App beendet das Warten und gibt den Port frei', () async {
+      final cancel = Completer<void>();
+      final client = OAuthPkceClient(config);
+      final result = client.authorize(openBrowser: (_) async => cancel.complete(), cancel: cancel.future);
+      await expectLater(result, throwsA(isA<OAuthException>().having((e) => e.code, 'code', 'cancelled')));
+      // Zweiter Versuch kann den Port wieder belegen.
+      final again = Completer<void>();
+      await expectLater(
+        client.authorize(openBrowser: (_) async => again.complete(), cancel: again.future),
+        throwsA(isA<OAuthException>()),
       );
     });
 

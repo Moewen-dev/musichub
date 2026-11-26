@@ -80,11 +80,11 @@ class ServiceConnection extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Öffnet die Anmeldung im Browser.
-  Future<void> connect() async {
+  /// Öffnet die Anmeldung im Browser. [cancel] bricht das Warten ab.
+  Future<void> connect({Future<void>? cancel}) async {
     final tokens = _tokenManager();
     if (tokens == null) throw StateError('Zuerst die Client-ID eintragen.');
-    await tokens.connect(openBrowser: openBrowser);
+    await tokens.connect(openBrowser: openBrowser, cancel: cancel);
     _connected = true;
     try {
       _userName = await definition.loadUserName(client());
@@ -93,6 +93,18 @@ class ServiceConnection extends ChangeNotifier {
       _logger.warning(definition.id, 'Profil konnte nicht geladen werden', e);
     }
     notifyListeners();
+  }
+
+  /// Verbindungstest: liest das Profil und wirft bei Fehlern (z. B. 403,
+  /// wenn das Konto in der Entwickler-App nicht freigeschaltet ist).
+  Future<String?> test() async {
+    final name = await definition.loadUserName(client());
+    if (name != null && name != _userName) {
+      _userName = name;
+      await secrets.write(_userKey, name);
+      notifyListeners();
+    }
+    return name;
   }
 
   Future<void> disconnect() async {

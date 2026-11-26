@@ -28,8 +28,8 @@ class TokenManager {
   Future<bool> get isConnected async => (await _load()) != null;
 
   /// Startet die Anmeldung im Browser und speichert das Ergebnis.
-  Future<void> connect({required Future<void> Function(Uri) openBrowser}) async {
-    final tokens = await oauth.authorize(openBrowser: openBrowser);
+  Future<void> connect({required Future<void> Function(Uri) openBrowser, Future<void>? cancel}) async {
+    final tokens = await oauth.authorize(openBrowser: openBrowser, cancel: cancel);
     await _save(tokens);
   }
 

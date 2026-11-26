@@ -134,6 +134,7 @@ class OAuthPkceClient {
   Future<TokenSet> authorize({
     required Future<void> Function(Uri url) openBrowser,
     Duration timeout = const Duration(minutes: 5),
+    Future<void>? cancel,
   }) async {
     final redirect = config.redirectUri;
     if (redirect.scheme != 'http' || redirect.host != '127.0.0.1' || !redirect.hasPort) {
@@ -181,6 +182,10 @@ class OAuthPkceClient {
         } else {
           code.complete(params['code']!);
         }
+      });
+
+      cancel?.then((_) {
+        if (!code.isCompleted) code.completeError(OAuthException('Anmeldung abgebrochen', code: 'cancelled'));
       });
 
       // Ergebnis schon vor dem Öffnen des Browsers abfangen: Der Rücksprung

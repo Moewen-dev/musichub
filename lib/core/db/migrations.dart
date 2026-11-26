@@ -15,7 +15,32 @@ const List<String> migrations = [
   _v3Matching,
   _v4Duplicates,
   _v5Tags,
+  _v6History,
 ];
+
+/// v6 (M7): Hörhistorie aus Spotify und Last.fm.
+///
+/// - `song_key`: normalisierter „Künstler | Titel“, für Zuordnung, doppelte
+///   Wiedergaben und Statistiken über nicht zugeordnete Songs.
+/// - `duplicate_of`: Last.fm-Scrobble, der dieselbe Wiedergabe wie ein
+///   Spotify-Eintrag ist (zählt nicht mit).
+/// - Eindeutig je Quelle + Zeit + Song: erneuter Import erzeugt nichts doppelt.
+/// - `lastfm_track_info`: Songdauer laut Last.fm (nur lokal, neu ladbar).
+const _v6History = '''
+ALTER TABLE play_event ADD COLUMN song_key TEXT;
+ALTER TABLE play_event ADD COLUMN duplicate_of TEXT;
+CREATE UNIQUE INDEX idx_play_event_unique
+  ON play_event(source, ts, coalesce(service_track_uri, ''), coalesce(song_key, ''))
+  WHERE deleted_at IS NULL;
+CREATE INDEX idx_play_event_source_ts ON play_event(source, ts);
+CREATE INDEX idx_play_event_song ON play_event(song_key);
+
+CREATE TABLE lastfm_track_info (
+  song_key    TEXT PRIMARY KEY,
+  duration_ms INTEGER,
+  fetched_at  INTEGER NOT NULL
+) STRICT;
+''';
 
 /// v5 (M5): Indizes für Tags.
 const _v5Tags = '''

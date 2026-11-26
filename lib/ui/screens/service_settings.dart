@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
+import '../../app/friendly_errors.dart';
 import '../../app/service_connection.dart';
 import '../../core/library/library_query.dart';
 
@@ -67,7 +68,7 @@ class _ServiceSettingsState extends State<ServiceSettings> {
       await action();
     } catch (e, stack) {
       widget.services.logger.error(_c.definition.id, errorPrefix, e, stack);
-      if (mounted) _snack('$errorPrefix: $e');
+      if (mounted) _snack('$errorPrefix: ${friendlyError(e, service: _label)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

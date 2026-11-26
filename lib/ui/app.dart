@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_services.dart';
+import 'screens/secret_gate.dart';
 import 'shell.dart';
 
 class MusicHubApp extends StatelessWidget {
@@ -27,7 +28,7 @@ class MusicHubApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: AppShell(services: services),
+      home: SecretGate(services: services, child: AppShell(services: services)),
     );
   }
 }

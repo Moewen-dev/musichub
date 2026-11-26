@@ -47,6 +47,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppBar), findsOneWidget);
-    expect(find.text('Auswertung deiner Spotify-Hörhistorie (M7).'), findsOneWidget);
+    expect(find.text('Noch keine Hörhistorie'), findsOneWidget);
   });
 }
