@@ -15,7 +15,7 @@ import 'tidal_api.dart';
 /// in Paketen à 20 nachgeladen – aber nur für Tracks, die noch nicht in der
 /// Bibliothek bekannt sind. Wiederholte Importe sind dadurch schnell.
 class TidalImporter {
-  TidalImporter({required this.db, required this.api, AppLogger? logger})
+  TidalImporter({required this.db, required this.api, this.beforeRemoval, AppLogger? logger})
       : _logger = logger ?? AppLogger.silent,
         _writer = LibraryWriter(db);
 
@@ -24,6 +24,9 @@ class TidalImporter {
 
   final AppDatabase db;
   final TidalApi api;
+
+  /// Wird einmal aufgerufen, bevor Playlists/Songs entfernt werden (Backup).
+  final void Function()? beforeRemoval;
   final AppLogger _logger;
   final LibraryWriter _writer;
 
@@ -37,7 +40,7 @@ class TidalImporter {
     double base() => _weights.entries.where((e) => done.contains(e.key)).fold(0.0, (s, e) => s + e.value);
 
     final me = await api.me();
-    _logger.info('tidal', 'Import gestartet für ${me.username ?? me.id} (${me.country})');
+    _logger.info('tidal', 'Import gestartet für Konto ${me.id} (${me.country})');
 
     if (!done.contains('tracks')) {
       ctx.progress(base(), 'Tidal-Favoriten werden gelesen …');
@@ -118,7 +121,19 @@ class TidalImporter {
     await for (final p in api.collectionPlaylists(me)) {
       byId.putIfAbsent(p.id, () => p); // eigene Playlists haben Vorrang
     }
-    final playlists = byId.values.toList();
+    final generated = byId.values.where((p) => p.generated).toList();
+    if (generated.isNotEmpty) {
+      _logger.info('tidal', '${generated.length} Radio(s)/Mix(e) übersprungen: ${generated.map((p) => p.name).join(', ')}');
+    }
+    final playlists = byId.values.where((p) => !p.generated).toList();
+
+    // Nicht mehr in der Sammlung (oder Radio) → aus der Bibliothek nehmen.
+    final stale = _writer.stalePlaylists(_service, {for (final p in playlists) p.id});
+    if (stale.isNotEmpty) {
+      beforeRemoval?.call();
+      final removedTracks = db.transaction(() => _writer.removePlaylists(stale));
+      _logger.info('tidal', '${stale.length} Playlist(s) entfernt, dadurch $removedTracks Song(s) ohne Verwendung');
+    }
 
     for (var i = 0; i < playlists.length; i++) {
       ctx.throwIfCancelled();
@@ -128,13 +143,17 @@ class TidalImporter {
       final to = base + weight * (i + 1) / playlists.length;
 
       final upsert = db.transaction(() => _writer.upsertPlaylist(p));
-      if (upsert.contentChanged) {
+      if (upsert.contentChanged || _writer.playlistNeedsRepair(upsert.id)) {
         try {
           final refs = await _collect(ctx, api.playlistItems(p.id, me), type: 'tracks');
           final ids = await _resolveTracks(ctx, refs, me, from, to - from, 'Playlist ${i + 1}/${playlists.length}: ${p.name}');
           db.transaction(() {
             _writer.replacePlaylistItems(upsert.id, [for (final (ref, id) in ids) RemoteEntry(id, ref.addedAt)]);
           });
+          if (p.trackCount != null && ids.length != p.trackCount) {
+            _logger.info('tidal', 'Playlist "${p.name}": ${ids.length} von ${p.trackCount} Einträgen übernommen '
+                '(Videos und nicht mehr verfügbare Songs fallen weg)');
+          }
         } on ApiException catch (e) {
           if (e.statusCode != 403 && e.statusCode != 404) rethrow;
           _logger.warning('tidal', 'Playlist "${p.name}" nicht lesbar (HTTP ${e.statusCode})');

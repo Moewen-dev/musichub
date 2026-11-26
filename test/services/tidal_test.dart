@@ -77,6 +77,12 @@ class FakeTidal {
   Map<String, List<Map<String, Object?>>> playlistItems = {};
   int pageSize = 2;
 
+  /// Künstler, die Tidal in `included` weglässt (echtes Verhalten bei Features).
+  Set<String> omitIncluded = {};
+
+  /// Typ der zweiten Sammlungs-Playlist (`MIX` = Radio).
+  String secondType = 'EDITORIAL';
+
   Uri get base => Uri.parse('http://127.0.0.1:${_server.port}/v2/');
 
   Map<String, Object?> _page(String path, List<Map<String, Object?>> items, Uri uri, {List<Object?> included = const []}) {
@@ -130,7 +136,7 @@ class FakeTidal {
           {
             'id': 'pl-editorial',
             'type': 'playlists',
-            'attributes': {'name': 'French Touch', 'lastModifiedAt': '2025-01-01T00:00:00Z', 'playlistType': 'EDITORIAL'},
+            'attributes': {'name': 'French Touch', 'lastModifiedAt': '2025-01-01T00:00:00Z', 'playlistType': secondType},
           },
         ]);
       case 'tracks':
@@ -140,7 +146,9 @@ class FakeTidal {
         final artists = {for (final id in ids) if (catalog.containsKey(id)) catalog[id]!.$2};
         return {
           'data': tracks,
-          'included': [for (final a in artists) ...[artistResource(a), albumResource(a)]],
+          'included': [
+            for (final a in artists) ...[if (!omitIncluded.contains(a)) artistResource(a), albumResource(a)],
+          ],
           'links': {'self': '/tracks'},
         };
       case 'albums':
@@ -149,7 +157,8 @@ class FakeTidal {
           'included': [artistResource('Justice')],
         };
       case 'artists':
-        return {'data': [artistResource('Daft Punk')]};
+        final ids = uri.queryParametersAll['filter[id]'] ?? const ['ar-Daft Punk'];
+        return {'data': [for (final id in ids) artistResource(id.substring(3))]};
     }
     final m = RegExp(r'^playlists/([^/]+)/relationships/items$').firstMatch(path);
     if (m != null) {
@@ -295,6 +304,64 @@ void main() {
       final row = LibraryQuery(db).tracks(search: 'one more').single;
       expect(row.services, {'spotify', 'tidal'});
       expect(LibraryQuery(db).trackCount(), 4);
+    });
+
+    test('fehlender Künstler in included wird nachgeladen', () async {
+      tidal.omitIncluded = {'Justice'};
+      await runImport();
+      final justice = LibraryQuery(db).tracks(search: 'genesis').single;
+      expect(justice.artists, 'Justice');
+      expect(db.raw.select("SELECT count(*) n FROM artist WHERE name = '?'").first['n'], 0);
+      expect(tidal.requests.where((u) => u.path.endsWith('/artists') && u.queryParametersAll['filter[id]']!.contains('ar-Justice')),
+          isNotEmpty);
+    });
+
+    test('Songs mit Künstler „?“ werden beim nächsten Import repariert', () async {
+      await runImport();
+      // Zustand eines älteren Imports nachstellen: Justice als „?“ gespeichert.
+      final w = LibraryWriter(db);
+      final unknown = w.upsertArtist('tidal', const RemoteArtist(name: '?'));
+      db.raw.execute("UPDATE track_artist SET artist_id = ? WHERE track_id IN "
+          "(SELECT track_id FROM service_track WHERE service_track_id IN ('102', '103'))", [unknown]);
+      db.raw.execute("UPDATE service_entity SET entity_id = ? WHERE service_id = 'ar-Justice'", [unknown]);
+      expect(LibraryQuery(db).tracks(search: 'genesis').single.artists, '?');
+
+      // '103' steht nur in Playlists mit unverändertem Snapshot.
+      await runImport();
+      final q = LibraryQuery(db);
+      expect(q.tracks(search: 'genesis').single.artists, 'Justice');
+      expect(q.trackCount(), 4);
+      expect(q.tracks(search: 'justice'), hasLength(2));
+    });
+
+    test('Radios/Mixe werden übersprungen, alte samt nur dort enthaltener Songs entfernt', () async {
+      tidal.playlistItems['pl-own'] = [ref('102'), ref('100')]; // '103' nur im Radio
+      await runImport();
+      expect(LibraryQuery(db).trackCount(), 4);
+
+      var backups = 0;
+      final api = TidalApi(ApiClient(baseUri: tidal.base, defaultHeaders: TidalConfig.headers, sleep: (_) async {}));
+      queue.register(
+        TidalImporter.jobType,
+        (ctx) => TidalImporter(db: db, api: api, beforeRemoval: () => backups++).run(ctx),
+      );
+      tidal.secondType = 'MIX';
+      await runImport();
+      final q = LibraryQuery(db);
+      expect(q.playlists().map((p) => p.name), ['Tidal Mix']);
+      expect(q.trackCount(), 3);
+      expect(q.tracks(search: 'genesis'), isEmpty);
+      expect(backups, 1);
+
+      // Nochmal: nichts mehr zu entfernen, kein weiteres Backup.
+      await runImport();
+      expect(backups, 1);
+
+      // Song taucht wieder auf (z. B. als Favorit) → wird wiederhergestellt.
+      tidal.favorites = [...tidal.favorites, ref('103')];
+      await runImport();
+      expect(q.tracks(search: 'genesis'), hasLength(1));
+      expect(q.trackCount(), 4);
     });
 
     test('nicht lesbare Playlist (404) bricht den Import nicht ab', () async {

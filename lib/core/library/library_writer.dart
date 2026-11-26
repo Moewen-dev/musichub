@@ -37,10 +37,18 @@ class LibraryWriter {
 
   /// Eigene Track-ID zu einem bereits importierten Dienst-Track, sonst `null`.
   /// Erlaubt Importern, Details nur für unbekannte Tracks nachzuladen.
+  /// Tracks mit unbekanntem Künstler gelten als unbekannt, damit ein neuer
+  /// Import sie repariert.
   String? knownTrackId(String service, String serviceTrackId) => _single(
-        'SELECT track_id FROM service_track WHERE service = ? AND service_track_id = ?',
-        [service, serviceTrackId],
+        'SELECT st.track_id FROM service_track st JOIN track t ON t.id = st.track_id '
+        'WHERE st.service = ? AND st.service_track_id = ? AND t.deleted_at IS NULL '
+        'AND NOT EXISTS (SELECT 1 FROM track_artist ta JOIN artist a ON a.id = ta.artist_id '
+        'WHERE ta.track_id = st.track_id AND a.name = ?)',
+        [service, serviceTrackId, unknownArtist],
       );
+
+  /// Platzhalter, wenn ein Dienst den Künstlernamen nicht liefert.
+  static const unknownArtist = '?';
 
   /// Legt den Track an bzw. findet ihn und gibt die eigene Track-ID zurück.
   String upsertTrack(RemoteTrack t) {
@@ -70,6 +78,11 @@ class LibraryWriter {
       trackId = _createTrack(t);
     } else {
       _fillMissing(trackId, t);
+      _repairArtists(trackId, t);
+      // Früher entfernt (z. B. nur in einem Radio), jetzt wieder gebraucht.
+      if (_single('SELECT id FROM track WHERE id = ? AND deleted_at IS NOT NULL', [trackId]) != null) {
+        _updateSynced('track', trackId, {'deleted_at': null});
+      }
     }
 
     db.raw.execute(
@@ -144,12 +157,41 @@ class LibraryWriter {
     if (changes.isNotEmpty) _updateSynced('track', trackId, changes);
   }
 
+  /// Ersetzt die Künstler eines Tracks, wenn bisher einer unbekannt („?“)
+  /// war und der Dienst jetzt alle Namen liefert.
+  void _repairArtists(String trackId, RemoteTrack t) {
+    if (t.artists.isEmpty || t.artists.any((a) => a.name == unknownArtist)) return;
+    final broken = db.raw.select(
+      'SELECT 1 FROM track_artist ta JOIN artist a ON a.id = ta.artist_id WHERE ta.track_id = ? AND a.name = ?',
+      [trackId, unknownArtist],
+    );
+    if (broken.isEmpty) return;
+    db.raw.execute('DELETE FROM track_artist WHERE track_id = ?', [trackId]);
+    for (var i = 0; i < t.artists.length; i++) {
+      db.raw.execute(
+        'INSERT OR IGNORE INTO track_artist (track_id, artist_id, position) VALUES (?, ?, ?)',
+        [trackId, upsertArtist(t.service, t.artists[i]), i],
+      );
+    }
+    db.raw.execute('UPDATE track_fts SET artists = ? WHERE track_id = ?', [t.artistNames, trackId]);
+  }
+
   // ── Künstler & Alben ─────────────────────────────────────────────────────
 
   String upsertArtist(String service, RemoteArtist a) {
     if (a.id != null) {
       final mapped = _mapped(service, 'artist', a.id!);
-      if (mapped != null) return mapped;
+      // Früher als „?“ angelegt, jetzt mit Namen → neu zuordnen.
+      final stale = mapped != null &&
+          a.name != unknownArtist &&
+          _single('SELECT name FROM artist WHERE id = ?', [mapped]) == unknownArtist;
+      if (mapped != null && !stale) return mapped;
+    }
+    // Unbekannte Künstler nie über den Namen zusammenlegen.
+    if (a.name == unknownArtist) {
+      final id = _insertSynced('artist', {'name': a.name});
+      if (a.id != null) _map(service, 'artist', a.id!, id);
+      return id;
     }
     final id = _single(
           'SELECT id FROM artist WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL '
@@ -208,6 +250,57 @@ class LibraryWriter {
     _updateSynced('playlist', id, {...fields, 'origin_snapshot': p.snapshot, 'deleted_at': null});
     return PlaylistUpsert(id, created: false, contentChanged: changed);
   }
+
+  /// Importierte Playlists von [service], die nicht in [keepOriginIds]
+  /// stehen (z. B. aus der Sammlung entfernt oder Radio/Mix).
+  List<String> stalePlaylists(String service, Set<String> keepOriginIds) => [
+        for (final r in db.raw.select(
+          'SELECT id, origin_id FROM playlist WHERE origin_service = ? AND deleted_at IS NULL',
+          [service],
+        ))
+          if (!keepOriginIds.contains(r['origin_id'])) r['id'] as String,
+      ];
+
+  /// Entfernt Playlists (Tombstone) und danach alle Songs, die dadurch
+  /// nirgends mehr vorkommen: nicht gespeichert, in keiner anderen Playlist.
+  /// Gibt die Zahl der entfernten Songs zurück.
+  int removePlaylists(List<String> playlistIds) {
+    final now = _ms;
+    final candidates = <String>{};
+    for (final id in playlistIds) {
+      for (final r in db.raw.select(
+        'SELECT id, track_id FROM playlist_item WHERE playlist_id = ? AND deleted_at IS NULL',
+        [id],
+      )) {
+        candidates.add(r['track_id'] as String);
+        _updateSynced('playlist_item', r['id'] as String, {'deleted_at': now});
+      }
+      _updateSynced('playlist', id, {'deleted_at': now});
+    }
+    var removed = 0;
+    for (final trackId in candidates) {
+      final used = db.raw.select(
+        'SELECT 1 FROM library_item WHERE entity_type = ? AND entity_id = ? AND deleted_at IS NULL '
+        'UNION ALL SELECT 1 FROM playlist_item i JOIN playlist p ON p.id = i.playlist_id '
+        'WHERE i.track_id = ? AND i.deleted_at IS NULL AND p.deleted_at IS NULL LIMIT 1',
+        ['track', trackId, trackId],
+      );
+      if (used.isEmpty) {
+        _updateSynced('track', trackId, {'deleted_at': now});
+        removed++;
+      }
+    }
+    return removed;
+  }
+
+  /// `true`, wenn die Playlist Songs mit unbekanntem Künstler enthält und
+  /// deshalb neu geladen werden sollte, auch bei unverändertem Snapshot.
+  bool playlistNeedsRepair(String playlistId) => db.raw.select(
+        'SELECT 1 FROM playlist_item i JOIN track_artist ta ON ta.track_id = i.track_id '
+        'JOIN artist a ON a.id = ta.artist_id WHERE i.playlist_id = ? AND i.deleted_at IS NULL '
+        'AND a.name = ? LIMIT 1',
+        [playlistId, unknownArtist],
+      ).isNotEmpty;
 
   /// Ersetzt die Einträge einer Playlist durch [trackIds] (in Reihenfolge).
   void replacePlaylistItems(String playlistId, List<RemoteEntry<String>> trackIds) {

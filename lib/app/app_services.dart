@@ -121,7 +121,12 @@ class AppServices {
     );
     jobs.register(
       TidalImporter.jobType,
-      (ctx) => TidalImporter(db: database, api: TidalApi(tidal.client()), logger: logger).run(ctx),
+      (ctx) => TidalImporter(
+        db: database,
+        api: TidalApi(tidal.client()),
+        beforeRemoval: () => backups.create(reason: 'vor-bereinigung'),
+        logger: logger,
+      ).run(ctx),
     );
     jobs.register(
       MatchJob.jobType,

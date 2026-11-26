@@ -69,6 +69,7 @@ class RemotePlaylist {
     this.snapshot,
     this.readable = true,
     this.trackCount,
+    this.generated = false,
   });
 
   final String service;
@@ -84,6 +85,10 @@ class RemotePlaylist {
   /// `false`, wenn der Dienst die Inhalte nicht herausgibt.
   final bool readable;
   final int? trackCount;
+
+  /// Vom Dienst automatisch erzeugt (Tidal: Künstler-/Song-Radio, Mix).
+  /// Ändert sich laufend und wird nicht importiert.
+  final bool generated;
 }
 
 /// Ein Eintrag mit Zeitpunkt (Playlist-Eintrag, Like).

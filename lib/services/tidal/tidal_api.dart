@@ -109,11 +109,35 @@ class TidalApi {
         'include': ['artists', 'albums'],
         'countryCode': me.country,
       }));
+      await _completeIncluded(doc, me);
       for (final r in doc.list) {
         if (r.type == 'tracks') result.add(parseTrack(r, doc.included));
       }
     }
     return result;
+  }
+
+  /// Tidal lässt in `included` gelegentlich verknüpfte Künstler/Alben weg
+  /// (beobachtet bei Features). Fehlende werden einzeln nachgeladen, sonst
+  /// hieße der Künstler „?“.
+  Future<void> _completeIncluded(_JsonApiDoc doc, TidalUser me) async {
+    for (final type in const ['artists', 'albums']) {
+      final missing = <String>{
+        for (final r in doc.list)
+          for (final ref in r.related(type))
+            if (!doc.included.containsKey((type, ref.id))) ref.id,
+      }.toList();
+      for (final chunk in _chunks(missing)) {
+        final extra = _JsonApiDoc.parse(await client.getJson(type, query: {
+          'filter[id]': chunk,
+          if (type == 'albums') 'include': ['artists'],
+          'countryCode': me.country,
+        }));
+        for (final r in [...extra.list, ...extra.included.values]) {
+          doc.included.putIfAbsent((r.type, r.id), () => r);
+        }
+      }
+    }
   }
 
   Future<List<RemoteAlbum>> albums(List<String> ids, TidalUser me) async {
@@ -154,6 +178,7 @@ class TidalApi {
       'include': ['artists', 'albums'],
       'countryCode': me.country,
     }));
+    await _completeIncluded(doc, me);
     return [
       for (final r in doc.list)
         if (r.type == 'tracks') parseTrack(r, doc.included),
@@ -225,8 +250,14 @@ class TidalApi {
       ownerName: own ? ownerName : (a['playlistType'] == 'EDITORIAL' ? 'TIDAL' : null),
       snapshot: a['lastModifiedAt'] as String?,
       trackCount: (a['numberOfItems'] as num?)?.toInt(),
+      generated: isGenerated(a),
     );
   }
+
+  /// Radios und Mixe: Typ `MIX`. Zur Sicherheit auch an der Beschreibung
+  /// „Artist Radio“ erkannt (so von Tidal vergeben).
+  static bool isGenerated(Map<String, Object?> attributes) =>
+      attributes['playlistType'] == 'MIX' || attributes['description'] == 'Artist Radio';
 
   static RemoteTrack parseTrack(JsonApiResource r, Map<(String, String), JsonApiResource> included) {
     final a = r.attributes;

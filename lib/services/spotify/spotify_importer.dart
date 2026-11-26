@@ -39,7 +39,7 @@ class SpotifyImporter {
     double base() => _weights.entries.where((e) => done.contains(e.key)).fold(0.0, (s, e) => s + e.value);
 
     final me = await api.me();
-    _logger.info('spotify', 'Import gestartet für ${me.displayName ?? me.id}');
+    _logger.info('spotify', 'Import gestartet für Konto ${me.id}');
 
     if (!done.contains('liked')) {
       await _importLiked(ctx, base(), _weights['liked']!);
