@@ -12,6 +12,7 @@ import '../../core/library/playlist_editor.dart';
 import '../../services/lastfm/lastfm_api.dart';
 import '../../services/lastfm/lastfm_importer.dart';
 import '../../services/spotify/spotify_history_importer.dart';
+import '../theme.dart';
 
 /// Datei wählen und Spotify-Hörhistorie importieren (ZIP oder JSON).
 Future<void> importSpotifyHistory(AppServices s) async {
@@ -423,7 +424,7 @@ class _StatTile extends StatelessWidget {
             children: [
               Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 4),
-              Text(value, style: theme.textTheme.headlineSmall),
+              Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontFeatures: Hub.tabular)),
             ],
           ),
         ),

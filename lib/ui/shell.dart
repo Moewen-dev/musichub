@@ -1,20 +1,28 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_services.dart';
 import '../app/update_check.dart';
+import '../core/jobs/job_queue.dart';
+import '../core/matching/match_store.dart';
 import 'screens/library_screen.dart';
-import 'screens/placeholder_screen.dart';
 import 'screens/playlists_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/setup_wizard.dart';
 import 'screens/stats_screen.dart';
+import 'screens/sync_screen.dart';
+import 'theme.dart';
 import 'widgets/job_banner.dart';
 import 'widgets/track_actions.dart';
 
 /// Ab dieser Breite: Desktop-Layout mit Seitenleiste, darunter Menü.
 const double kWideLayoutBreakpoint = 840;
+
+/// Ab dieser Breite: Seitenleiste mit ausgeschriebenen Bereichen.
+const double kExtendedRailBreakpoint = 1200;
 
 class _Destination {
   const _Destination(this.label, this.icon, this.selectedIcon);
@@ -32,6 +40,8 @@ const _destinations = [
   _Destination('Einstellungen', Icons.settings_outlined, Icons.settings),
 ];
 
+const _reviewIndex = 2;
+
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.services});
 
@@ -44,6 +54,11 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
   UpdateInfo? _update;
+
+  /// Unsichere Zuordnungen – als Zahl an der Prüfliste.
+  int _toReview = 0;
+  late final MatchStore _matches = MatchStore(widget.services.database);
+  StreamSubscription<JobUpdate>? _jobs;
 
   @override
   void initState() {
@@ -58,6 +73,34 @@ class _AppShellState extends State<AppShell> {
     s.updateChecker?.check().then((info) {
       if (mounted && info != null) setState(() => _update = info);
     });
+    _countReview();
+    _jobs = s.jobs.updates.where((u) => u.status == JobStatus.done).listen((_) => _countReview());
+    s.changes.addListener(_countReview);
+  }
+
+  @override
+  void dispose() {
+    _jobs?.cancel();
+    widget.services.changes.removeListener(_countReview);
+    super.dispose();
+  }
+
+  void _countReview() {
+    if (!mounted) return;
+    var n = 0;
+    for (final s in const ['tidal', 'spotify']) {
+      n += _matches.stats(s).review;
+    }
+    if (n != _toReview) setState(() => _toReview = n);
+  }
+
+  Widget _icon(int i, IconData icon) {
+    final child = Icon(icon);
+    if (i != _reviewIndex || _toReview == 0) return child;
+    return Badge(
+      label: Text(_toReview > 99 ? '99+' : '$_toReview'),
+      child: child,
+    );
   }
 
   /// Hinweis auf eine neue Version über dem Seiteninhalt.
@@ -67,7 +110,7 @@ class _AppShellState extends State<AppShell> {
     return Column(
       children: [
         MaterialBanner(
-          leading: const Icon(Icons.system_update_alt),
+          leading: const Icon(Icons.system_update_alt, color: Hub.amber),
           content: Text(
             'MusicHub ${update.version} ist verfügbar.${update.notes == null ? '' : '\n${update.notes}'}',
           ),
@@ -102,11 +145,7 @@ class _AppShellState extends State<AppShell> {
       case 2:
         return ReviewScreen(services: widget.services);
       case 3:
-        return const PlaceholderScreen(
-          title: 'Sync',
-          icon: Icons.sync,
-          text: 'Playlists an Tidal und Spotify ausspielen (M6).',
-        );
+        return SyncScreen(services: widget.services, onOpenPlaylists: () => _select(1));
       case 4:
         return StatsScreen(
           services: widget.services,
@@ -136,25 +175,25 @@ class _AppShellState extends State<AppShell> {
   }
 
   Widget _buildWide(BuildContext context) {
+    final extended = MediaQuery.sizeOf(context).width >= kExtendedRailBreakpoint;
     return Scaffold(
       body: Row(
         children: [
           NavigationRail(
             selectedIndex: _index,
             onDestinationSelected: _select,
-            extended: MediaQuery.sizeOf(context).width >= 1200,
-            labelType: MediaQuery.sizeOf(context).width >= 1200
-                ? NavigationRailLabelType.none
-                : NavigationRailLabelType.all,
-            leading: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Icon(Icons.hub, size: 32),
+            extended: extended,
+            minExtendedWidth: 220,
+            labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+            leading: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 20, 0, 20),
+              child: _Wordmark(compact: !extended),
             ),
             destinations: [
-              for (final d in _destinations)
+              for (final (i, d) in _destinations.indexed)
                 NavigationRailDestination(
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.selectedIcon),
+                  icon: _icon(i, d.icon),
+                  selectedIcon: _icon(i, d.selectedIcon),
                   label: Text(d.label),
                 ),
             ],
@@ -179,18 +218,75 @@ class _AppShellState extends State<AppShell> {
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(28, 24, 16, 16),
-            child: Text('MusicHub', style: TextStyle(fontSize: 20)),
+            child: _Wordmark(compact: false),
           ),
-          for (final d in _destinations)
+          for (final (i, d) in _destinations.indexed)
             NavigationDrawerDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
+              icon: _icon(i, d.icon),
+              selectedIcon: _icon(i, d.selectedIcon),
               label: Text(d.label),
             ),
         ],
       ),
       body: _withUpdateBanner(_page()),
       bottomNavigationBar: JobBanner(jobs: widget.services.jobs),
+    );
+  }
+}
+
+/// Zeichen der App: drei Pegelbalken in Bernstein, daneben der Name.
+class _Wordmark extends StatelessWidget {
+  const _Wordmark({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    const mark = _LevelMark();
+    if (compact) return mark;
+    return SizedBox(
+      width: 188,
+      child: Row(
+        children: [
+          const SizedBox(width: 12),
+          mark,
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              'MusicHub',
+              maxLines: 1,
+              overflow: TextOverflow.fade,
+              softWrap: false,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(letterSpacing: -0.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LevelMark extends StatelessWidget {
+  const _LevelMark();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double h, double opacity) => Container(
+          width: 5,
+          height: h,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          decoration: BoxDecoration(
+            color: Hub.amber.withValues(alpha: opacity),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        );
+    return SizedBox(
+      height: 26,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [bar(14, 0.55), bar(26, 1), bar(19, 0.8)],
+      ),
     );
   }
 }

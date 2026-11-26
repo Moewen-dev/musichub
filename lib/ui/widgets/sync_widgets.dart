@@ -13,7 +13,7 @@ String serviceName(String service) => switch (service) {
       _ => service,
     };
 
-String _when(DateTime t) {
+String formatWhen(DateTime t) {
   String two(int v) => v.toString().padLeft(2, '0');
   return '${two(t.day)}.${two(t.month)}.${t.year} ${two(t.hour)}:${two(t.minute)}';
 }
@@ -62,7 +62,7 @@ class _SyncPanelState extends State<SyncPanel> {
   }
 
   Widget _target(BuildContext context, SyncTarget t, TextStyle? muted) {
-    final when = t.lastSyncedAt == null ? 'noch nie übertragen' : 'zuletzt ${_when(t.lastSyncedAt!)}';
+    final when = t.lastSyncedAt == null ? 'noch nie übertragen' : 'zuletzt ${formatWhen(t.lastSyncedAt!)}';
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -464,7 +464,7 @@ Future<void> showSyncLog(BuildContext context, AppServices services, {SyncTarget
                           },
                           color: r.status == 'failed' ? theme.colorScheme.error : null,
                         ),
-                        title: Text('${_when(r.startedAt)} · +${r.added} −${r.removed}'),
+                        title: Text('${formatWhen(r.startedAt)} · +${r.added} −${r.removed}'),
                         subtitle: r.log == null || r.log!.isEmpty ? null : Text(r.log!, maxLines: 2),
                         expandedCrossAxisAlignment: CrossAxisAlignment.start,
                         childrenPadding: const EdgeInsets.only(left: 40, bottom: 8),

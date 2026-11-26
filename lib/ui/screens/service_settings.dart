@@ -5,6 +5,7 @@ import '../../app/app_services.dart';
 import '../../app/friendly_errors.dart';
 import '../../app/service_connection.dart';
 import '../../core/library/library_query.dart';
+import '../widgets/service_logo.dart';
 
 /// Zusätzliche Aktion, die unabhängig von der Anmeldung verfügbar ist
 /// (z. B. Datenexport importieren).
@@ -95,7 +96,7 @@ class _ServiceSettingsState extends State<ServiceSettings> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ListTile(
-              leading: Icon(Icons.music_note, color: widget.color),
+              leading: ServiceLogo(_c.definition.id),
               title: Text(_label),
               subtitle: Text(
                 _c.isConnected

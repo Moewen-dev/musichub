@@ -227,15 +227,18 @@ AND NOT EXISTS (SELECT 1 FROM match_miss mm WHERE mm.track_id = t.id AND mm.serv
         [service],
       ),
       auto: count(
-        "SELECT count(DISTINCT track_id) FROM match WHERE service = ? AND status = 'auto' AND deleted_at IS NULL",
+        "SELECT count(DISTINCT m.track_id) FROM match m JOIN track t ON t.id = m.track_id "
+        "WHERE m.service = ? AND m.status = 'auto' AND m.deleted_at IS NULL AND t.deleted_at IS NULL",
         [service],
       ),
       confirmed: count(
-        "SELECT count(DISTINCT track_id) FROM match WHERE service = ? AND status = 'confirmed' AND deleted_at IS NULL",
+        "SELECT count(DISTINCT m.track_id) FROM match m JOIN track t ON t.id = m.track_id "
+        "WHERE m.service = ? AND m.status = 'confirmed' AND m.deleted_at IS NULL AND t.deleted_at IS NULL",
         [service],
       ),
       review: count(
-        "SELECT count(DISTINCT track_id) FROM match WHERE service = ? AND status = 'review' AND deleted_at IS NULL",
+        "SELECT count(DISTINCT m.track_id) FROM match m JOIN track t ON t.id = m.track_id "
+        "WHERE m.service = ? AND m.status = 'review' AND m.deleted_at IS NULL AND t.deleted_at IS NULL",
         [service],
       ),
       missing: count('SELECT count(*) FROM match_miss WHERE service = ? AND deleted_at IS NULL', [service]),

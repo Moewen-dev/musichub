@@ -6,6 +6,7 @@ import '../../app/app_services.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/library/library_query.dart';
 import '../../core/library/playlist_editor.dart';
+import '../theme.dart';
 import '../widgets/sync_widgets.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
@@ -226,8 +227,12 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     final theme = Theme.of(context);
     final details = ['${p.itemCount} Songs', _origin(p), if (p.owner != null) 'von ${p.owner}'].join(' · ');
     return ListTile(
+      // Eigene Playlists in Bernstein, importierte in der Farbe ihres Dienstes.
       leading: CircleAvatar(
-        backgroundColor: p.editable ? theme.colorScheme.primaryContainer : theme.colorScheme.secondaryContainer,
+        backgroundColor: p.editable
+            ? theme.colorScheme.primaryContainer
+            : Hub.service(p.originService!).withValues(alpha: 0.16),
+        foregroundColor: p.editable ? Hub.amber : Hub.service(p.originService!),
         child: Icon(!p.readable ? Icons.lock_outline : (p.editable ? Icons.edit_note : Icons.queue_music)),
       ),
       title: Text(p.name),

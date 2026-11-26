@@ -132,6 +132,17 @@ void main() {
     expect(store.pendingCount('tidal', retryNotFound: true), 0);
   });
 
+  test('Zuordnungen gelöschter Songs zählen nicht mit', () async {
+    final s = writer.upsertTrack(spotify('s1', 'Halo', 'Beyoncé', sec: 261));
+    target.results['halo'] = [tidal('live', 'Halo', 'Beyoncé', version: 'Live', sec: 262)];
+    await engine().matchTrack(s);
+    store.confirm(s, 'tidal', 'live');
+    expect(store.stats('tidal').confirmed, 1);
+
+    store.db.raw.execute('UPDATE track SET deleted_at = 1 WHERE id = ?', [s]);
+    expect(store.stats('tidal').confirmed, 0);
+  });
+
   test('nichts gefunden → „nicht gefunden“, erneut suchen möglich', () async {
     final s = writer.upsertTrack(spotify('s1', 'Obscure B-Side', 'Unknown Band'));
     target.results['obscure b side'] = [tidal('x', 'Totally Different', 'Someone Else')];

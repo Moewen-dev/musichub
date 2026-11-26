@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/library/library_query.dart';
 import '../../core/library/tags.dart';
+import '../theme.dart';
 import 'tag_dialogs.dart';
 
 String formatDuration(int? ms) {
@@ -51,7 +52,7 @@ class TrackList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontFeatures: Hub.tabular);
     return ListView.builder(
       itemCount: count,
       itemExtent: 56,
@@ -67,8 +68,9 @@ class TrackList extends StatelessWidget {
               : numbered
                   ? SizedBox(width: 32, child: Text('${i + 1}', textAlign: TextAlign.right, style: muted))
                   : null,
-          title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
           subtitle: Text(
+            style: muted,
             [r.artists, if (r.album != null) r.album].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -99,9 +101,9 @@ class ServiceBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (service) {
-      'spotify' => ('S', const Color(0xFF1DB954)),
-      'tidal' => ('T', const Color(0xFF00C8C8)),
-      _ => (service.substring(0, 1).toUpperCase(), Colors.grey),
+      'spotify' => ('S', Hub.spotify),
+      'tidal' => ('T', Hub.tidal),
+      _ => (service.substring(0, 1).toUpperCase(), Hub.haze),
     };
     return Tooltip(
       message: switch (service) { 'spotify' => 'Spotify', 'tidal' => 'Tidal', _ => service },

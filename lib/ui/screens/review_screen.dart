@@ -9,6 +9,7 @@ import '../../core/jobs/job_queue.dart';
 import '../../core/matching/match_engine.dart';
 import '../../core/matching/match_scorer.dart';
 import '../../core/matching/match_store.dart';
+import '../theme.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
 import 'duplicates_view.dart';
@@ -89,6 +90,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           children: [
             for (final s in _services)
               _ServiceCard(
+                service: s,
                 label: serviceLabel(s),
                 stats: _stats[s],
                 connection: widget.services.connectionFor(s),
@@ -134,6 +136,7 @@ String serviceLabel(String service) => switch (service) {
 
 class _ServiceCard extends StatelessWidget {
   const _ServiceCard({
+    required this.service,
     required this.label,
     required this.stats,
     required this.connection,
@@ -142,6 +145,7 @@ class _ServiceCard extends StatelessWidget {
     required this.onRetry,
   });
 
+  final String service;
   final String label;
   final MatchStats? stats;
   final ServiceConnection connection;
@@ -153,27 +157,42 @@ class _ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = stats;
+    final available = s == null ? 0 : s.direct + s.auto + s.confirmed;
+    final total = s == null ? 0 : available + s.review + s.missing + s.pending;
     return SizedBox(
-      width: 360,
+      width: 400,
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: ListenableBuilder(
             listenable: connection,
             builder: (context, _) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Nach $label', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                if (s != null)
+                if (total > 0)
                   Text(
-                    'Direkt aus $label: ${s.direct}\n'
-                    'Zugeordnet: ${s.auto + s.confirmed} (davon bestätigt: ${s.confirmed})\n'
-                    'Zu prüfen: ${s.review} · nicht vorhanden: ${s.missing}\n'
-                    'Noch offen: ${s.pending}',
-                    style: theme.textTheme.bodyMedium,
+                    '$available von $total Songs dort verfügbar',
+                    style: theme.textTheme.bodySmall?.copyWith(fontFeatures: Hub.tabular),
                   ),
                 const SizedBox(height: 12),
+                if (s != null && total > 0) ...[
+                  _CoverageMeter(stats: s, color: Hub.service(service)),
+                  const SizedBox(height: 12),
+                  _Legend(stats: s, label: label, color: Hub.service(service)),
+                ] else
+                  Text('Noch keine Songs in der Bibliothek.', style: theme.textTheme.bodySmall),
+                if (s != null && total > 0 && s.pending == 0) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(Icons.check_circle_outline, size: 16, color: Hub.amber),
+                      const SizedBox(width: 6),
+                      Flexible(child: Text('Alle Songs sind abgeglichen.', style: theme.textTheme.bodySmall)),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -208,6 +227,76 @@ class _ServiceCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Ein Balken, der zeigt, wie viel der Bibliothek im Dienst schon gefunden
+/// ist: direkt aus dem Dienst, zugeordnet, zu prüfen, fehlt, offen.
+class _CoverageMeter extends StatelessWidget {
+  const _CoverageMeter({required this.stats, required this.color});
+
+  final MatchStats stats;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stats;
+    final parts = [
+      (s.direct, color),
+      (s.auto + s.confirmed, Hub.amber),
+      (s.review, Hub.rose),
+      (s.missing, Hub.outlineMuted),
+    ];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: SizedBox(
+        height: 10,
+        child: ColoredBox(
+          color: Hub.ink3,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (n, c) in parts)
+                if (n > 0) Expanded(flex: n, child: ColoredBox(color: c)),
+              if (s.pending > 0) Expanded(flex: s.pending, child: const SizedBox()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.stats, required this.label, required this.color});
+
+  final MatchStats stats;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stats;
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(fontFeatures: Hub.tabular);
+    Widget entry(Color c, String text, int n) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text('$text $n', style: style),
+          ],
+        );
+    return Wrap(
+      spacing: 14,
+      runSpacing: 6,
+      children: [
+        entry(color, 'Aus $label', s.direct),
+        entry(Hub.amber, s.confirmed > 0 ? 'Zugeordnet (${s.confirmed} bestätigt)' : 'Zugeordnet', s.auto + s.confirmed),
+        if (s.review > 0) entry(Hub.rose, 'Zu prüfen', s.review),
+        if (s.missing > 0) entry(Hub.outlineMuted, 'Gibt es dort nicht', s.missing),
+        if (s.pending > 0) entry(Hub.ink4, 'Noch offen', s.pending),
+      ],
     );
   }
 }
