@@ -5,6 +5,7 @@ import '../../app/friendly_errors.dart';
 import '../../core/history/history_store.dart';
 import '../../services/lastfm/lastfm_api.dart';
 import '../../services/lastfm/lastfm_importer.dart';
+import '../../l10n/l10n.dart';
 
 /// Last.fm einrichten (Nutzername + eigener API-Key) und Scrobbles
 /// importieren. Quelle für die Tidal-Hörhistorie.
@@ -46,11 +47,11 @@ class _LastfmSettingsState extends State<LastfmSettings> {
   Future<void> _connect() async {
     final user = _user.text.trim(), key = _key.text.trim();
     if (!LastfmConfig.isValidUser(user)) {
-      setState(() => _error = 'Bitte deinen Last.fm-Nutzernamen eingeben.');
+      setState(() => _error = context.l10n.lastfmEnterUser);
       return;
     }
     if (!LastfmConfig.isValidApiKey(key)) {
-      setState(() => _error = 'Ein Last.fm-API-Key besteht aus 32 Zeichen (0–9, a–f).');
+      setState(() => _error = context.l10n.lastfmKeyFormat);
       return;
     }
     setState(() {
@@ -58,11 +59,12 @@ class _LastfmSettingsState extends State<LastfmSettings> {
       _error = null;
     });
     final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
     try {
       final info = await _s.lastfm.connect(user, key);
       _key.clear();
       messenger.showSnackBar(SnackBar(
-        content: Text('Last.fm verbunden: ${info.name} (${info.playcount} Scrobbles)'),
+        content: Text(l.lastfmConnected(info.name, info.playcount)),
       ));
     } on LastfmException catch (e) {
       setState(() => _error = e.userMessage);
@@ -78,21 +80,20 @@ class _LastfmSettingsState extends State<LastfmSettings> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Last.fm-Daten löschen?'),
-        content: const Text(
-          'Alle aus Last.fm importierten Scrobbles werden aus den Statistiken entfernt. '
-          'Ein erneuter Import holt sie wieder.',
+        title: Text(context.l10n.lastfmDeleteTitle),
+        content: Text(
+          context.l10n.lastfmDeleteText,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Löschen')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.delete)),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     final n = _s.lastfm.deleteData();
     _s.changes.notify();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n Scrobbles gelöscht')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.scrobblesDeleted(n))));
   }
 
   @override
@@ -115,7 +116,7 @@ class _LastfmSettingsState extends State<LastfmSettings> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  account.isConfigured ? 'verbunden als ${account.user}' : 'nicht eingerichtet',
+                  account.isConfigured ? context.l10n.connectedAsLower('${account.user}') : context.l10n.notSetUpLower,
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -123,21 +124,19 @@ class _LastfmSettingsState extends State<LastfmSettings> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Für die Tidal-Hörhistorie: Tidal scrobbelt zu Last.fm (in der Tidal-App unter '
-            'Einstellungen → Last.fm verbinden). Die App liest die Scrobbles mit deinem eigenen API-Key.',
+            context.l10n.lastfmIntro,
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           if (!account.isConfigured) ...[
             Text(
-              'API-Key anlegen: auf last.fm/api/account/create ein Formular ausfüllen '
-              '(Name z. B. „MusicHub privat“, Callback leer lassen). Angezeigt wird der „API key“.',
+              context.l10n.lastfmKeyHowto,
               style: theme.textTheme.bodySmall,
             ),
             TextButton.icon(
               onPressed: () => _s.openUrl(LastfmConfig.createKeyUrl),
               icon: const Icon(Icons.open_in_new, size: 16),
-              label: const Text('API-Key anlegen'),
+              label: Text(context.l10n.createApiKey),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -149,14 +148,14 @@ class _LastfmSettingsState extends State<LastfmSettings> {
                   width: 200,
                   child: TextField(
                     controller: _user,
-                    decoration: const InputDecoration(labelText: 'Last.fm-Nutzername', isDense: true),
+                    decoration: InputDecoration(labelText: context.l10n.lastfmUser, isDense: true),
                   ),
                 ),
                 SizedBox(
                   width: 320,
                   child: TextField(
                     controller: _key,
-                    decoration: const InputDecoration(labelText: 'API-Key', isDense: true),
+                    decoration: InputDecoration(labelText: context.l10n.apiKey, isDense: true),
                     onSubmitted: (_) => _connect(),
                   ),
                 ),
@@ -164,7 +163,7 @@ class _LastfmSettingsState extends State<LastfmSettings> {
                   onPressed: _busy ? null : _connect,
                   child: _busy
                       ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Verbinden'),
+                      : Text(context.l10n.connect),
                 ),
               ],
             ),
@@ -175,8 +174,8 @@ class _LastfmSettingsState extends State<LastfmSettings> {
           ] else ...[
             Text(
               count == 0
-                  ? 'Noch nichts importiert.'
-                  : '$count Scrobbles importiert, neuester vom ${last!.day}.${last.month}.${last.year}.',
+                  ? context.l10n.nothingImported
+                  : context.l10n.scrobblesImported(count, MaterialLocalizations.of(context).formatCompactDate(last!)),
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -187,11 +186,11 @@ class _LastfmSettingsState extends State<LastfmSettings> {
                 FilledButton.icon(
                   onPressed: () => _s.jobs.enqueue(LastfmImporter.jobType),
                   icon: const Icon(Icons.download),
-                  label: Text(count == 0 ? 'Hörhistorie importieren' : 'Neue Scrobbles holen'),
+                  label: Text(count == 0 ? context.l10n.importHistory : context.l10n.fetchNewScrobbles),
                 ),
-                OutlinedButton(onPressed: () => _s.lastfm.disconnect(), child: const Text('Trennen')),
+                OutlinedButton(onPressed: () => _s.lastfm.disconnect(), child: Text(context.l10n.disconnect)),
                 if (count > 0)
-                  TextButton(onPressed: _deleteData, child: const Text('Last.fm-Daten löschen')),
+                  TextButton(onPressed: _deleteData, child: Text(context.l10n.lastfmDeleteData)),
               ],
             ),
           ],

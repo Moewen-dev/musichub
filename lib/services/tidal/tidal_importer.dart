@@ -8,6 +8,7 @@ import '../../core/model/remote.dart';
 import '../../core/sync/sync_store.dart';
 import '../../core/net/api_client.dart';
 import 'tidal_api.dart';
+import '../../l10n/l10n.dart';
 
 /// Importiert die Tidal-Sammlung: Favoriten (Tracks, Alben, Künstler) und
 /// Playlists (eigene + in der Sammlung gespeicherte).
@@ -44,9 +45,9 @@ class TidalImporter {
     _logger.info('tidal', 'Import gestartet für Konto ${me.id} (${me.country})');
 
     if (!done.contains('tracks')) {
-      ctx.progress(base(), 'Tidal-Favoriten werden gelesen …');
+      ctx.progress(base(), L10n.current.progressTidalFavorites);
       final refs = await _collect(ctx, api.favoriteTracks(), type: 'tracks');
-      final ids = await _resolveTracks(ctx, refs, me, base(), _weights['tracks']!, 'Favoriten-Songs');
+      final ids = await _resolveTracks(ctx, refs, me, base(), _weights['tracks']!, L10n.current.progressFavoriteSongs);
       db.transaction(() {
         final seen = <String>{};
         for (final (ref, trackId) in ids) {
@@ -61,7 +62,7 @@ class TidalImporter {
     }
 
     if (!done.contains('albums')) {
-      ctx.progress(base(), 'Favoriten-Alben …');
+      ctx.progress(base(), L10n.current.progressFavoriteAlbums);
       final refs = await _collect(ctx, api.favoriteAlbums(), type: 'albums');
       final added = {for (final r in refs) r.id: r.addedAt};
       final albums = await api.albums(refs.map((r) => r.id).toList(), me);
@@ -79,7 +80,7 @@ class TidalImporter {
     }
 
     if (!done.contains('artists')) {
-      ctx.progress(base(), 'Favoriten-Künstler …');
+      ctx.progress(base(), L10n.current.progressFavoriteArtists);
       final refs = await _collect(ctx, api.favoriteArtists(), type: 'artists');
       final added = {for (final r in refs) r.id: r.addedAt};
       final artists = await api.artists(refs.map((r) => r.id).toList(), me);
@@ -102,7 +103,7 @@ class TidalImporter {
       save();
     }
 
-    ctx.progress(1, 'Tidal-Import abgeschlossen');
+    ctx.progress(1, L10n.current.jobDone(L10n.current.jobTidalImport));
     _logger.info('tidal', 'Import abgeschlossen');
   }
 
@@ -114,7 +115,7 @@ class TidalImporter {
     Set<String> playlistsDone,
     void Function() save,
   ) async {
-    ctx.progress(base, 'Playlists werden aufgelistet …');
+    ctx.progress(base, L10n.current.progressListingPlaylists);
     final byId = <String, RemotePlaylist>{};
     await for (final p in api.ownPlaylists(me)) {
       byId[p.id] = p;
@@ -149,7 +150,7 @@ class TidalImporter {
       if (upsert.contentChanged || _writer.playlistNeedsRepair(upsert.id)) {
         try {
           final refs = await _collect(ctx, api.playlistItems(p.id, me), type: 'tracks');
-          final ids = await _resolveTracks(ctx, refs, me, from, to - from, 'Playlist ${i + 1}/${playlists.length}: ${p.name}');
+          final ids = await _resolveTracks(ctx, refs, me, from, to - from, L10n.current.progressPlaylistOf(i + 1, playlists.length, p.name));
           db.transaction(() {
             _writer.replacePlaylistItems(upsert.id, [for (final (ref, id) in ids) RemoteEntry(id, ref.addedAt)]);
           });
@@ -213,7 +214,7 @@ class TidalImporter {
         }
       });
       final progress = unknown.isEmpty ? 1.0 : (i + part.length) / unknown.length;
-      ctx.progress(base + weight * progress, '$label: ${i + part.length} von ${unknown.length} neuen Songs');
+      ctx.progress(base + weight * progress, L10n.current.progressNewSongs(label, i + part.length, unknown.length));
       await Future<void>.delayed(Duration.zero);
     }
     if (unknown.isEmpty) ctx.progress(base + weight, label);

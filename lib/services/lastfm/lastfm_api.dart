@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/history/history_store.dart';
 import '../../core/net/api_client.dart';
+import '../../l10n/l10n.dart';
 
 class LastfmConfig {
   static const service = 'lastfm';
@@ -32,12 +33,11 @@ class LastfmException implements Exception {
 
   /// Verständliche Meldung für die Oberfläche.
   String get userMessage => switch (code) {
-        invalidApiKey || 26 => 'Der API-Key ist ungültig oder gesperrt.',
-        notFound => 'Diesen Last.fm-Nutzer gibt es nicht.',
-        loginRequired => 'Das Last.fm-Profil verbirgt die Hörhistorie. In Last.fm unter '
-            'Einstellungen → Datenschutz „Hörhistorie verbergen“ ausschalten und erneut versuchen.',
-        rateLimit => 'Last.fm bremst gerade (zu viele Anfragen). Bitte später erneut versuchen.',
-        _ => 'Last.fm meldet: $message',
+        invalidApiKey || 26 => L10n.current.lastfmErrKey,
+        notFound => L10n.current.lastfmErrUser,
+        loginRequired => L10n.current.lastfmErrHidden,
+        rateLimit => L10n.current.lastfmErrRate,
+        _ => L10n.current.lastfmErrOther(message),
       };
 
   @override

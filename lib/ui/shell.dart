@@ -14,6 +14,7 @@ import 'screens/settings_screen.dart';
 import 'screens/setup_wizard.dart';
 import 'screens/stats_screen.dart';
 import 'screens/sync_screen.dart';
+import '../l10n/l10n.dart';
 import 'theme.dart';
 import 'widgets/job_banner.dart';
 import 'widgets/track_actions.dart';
@@ -22,19 +23,19 @@ import 'widgets/track_actions.dart';
 const double kExtendedRailBreakpoint = 1200;
 
 class _Destination {
-  const _Destination(this.label, this.icon, this.selectedIcon);
-  final String label;
+  _Destination(this.label, this.icon, this.selectedIcon);
+  final String Function(AppLocalizations) label;
   final IconData icon;
   final IconData selectedIcon;
 }
 
-const _destinations = [
-  _Destination('Bibliothek', Icons.library_music_outlined, Icons.library_music),
-  _Destination('Playlists', Icons.queue_music_outlined, Icons.queue_music),
-  _Destination('Prüfliste', Icons.fact_check_outlined, Icons.fact_check),
-  _Destination('Sync', Icons.sync_outlined, Icons.sync),
-  _Destination('Statistiken', Icons.insights_outlined, Icons.insights),
-  _Destination('Einstellungen', Icons.settings_outlined, Icons.settings),
+final _destinations = [
+  _Destination((l) => l.navLibrary, Icons.library_music_outlined, Icons.library_music),
+  _Destination((l) => l.navPlaylists, Icons.queue_music_outlined, Icons.queue_music),
+  _Destination((l) => l.navReview, Icons.fact_check_outlined, Icons.fact_check),
+  _Destination((l) => l.navSync, Icons.sync_outlined, Icons.sync),
+  _Destination((l) => l.navStats, Icons.insights_outlined, Icons.insights),
+  _Destination((l) => l.navSettings, Icons.settings_outlined, Icons.settings),
 ];
 
 const _reviewIndex = 2;
@@ -109,7 +110,7 @@ class _AppShellState extends State<AppShell> {
         MaterialBanner(
           leading: const Icon(Icons.system_update_alt, color: Hub.amber),
           content: Text(
-            'MusicHub ${update.version} ist verfügbar.${update.notes == null ? '' : '\n${update.notes}'}',
+            [context.l10n.updateAvailable(update.version), ?update.notes].join('\n'),
           ),
           actions: [
             TextButton(
@@ -117,11 +118,11 @@ class _AppShellState extends State<AppShell> {
                 widget.services.updateChecker?.dismiss(update);
                 setState(() => _update = null);
               },
-              child: const Text('Später'),
+              child: Text(context.l10n.updateLater),
             ),
             FilledButton(
               onPressed: () => widget.services.openUrl(update.url),
-              child: const Text('Herunterladen'),
+              child: Text(context.l10n.updateDownload),
             ),
           ],
         ),
@@ -191,7 +192,7 @@ class _AppShellState extends State<AppShell> {
                 NavigationRailDestination(
                   icon: _icon(i, d.icon),
                   selectedIcon: _icon(i, d.selectedIcon),
-                  label: Text(d.label),
+                  label: Text(d.label(context.l10n)),
                 ),
             ],
           ),
@@ -205,7 +206,7 @@ class _AppShellState extends State<AppShell> {
 
   Widget _buildNarrow(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_destinations[_index].label)),
+      appBar: AppBar(title: Text(_destinations[_index].label(context.l10n))),
       drawer: NavigationDrawer(
         selectedIndex: _index,
         onDestinationSelected: (i) {
@@ -221,7 +222,7 @@ class _AppShellState extends State<AppShell> {
             NavigationDrawerDestination(
               icon: _icon(i, d.icon),
               selectedIcon: _icon(i, d.selectedIcon),
-              label: Text(d.label),
+              label: Text(d.label(context.l10n)),
             ),
         ],
       ),

@@ -7,6 +7,7 @@ import '../../core/log/app_logger.dart';
 import '../../core/model/remote.dart';
 import '../../core/net/api_client.dart';
 import 'spotify_api.dart';
+import '../../l10n/l10n.dart';
 
 /// Importiert die Spotify-Bibliothek über die Web API.
 ///
@@ -61,7 +62,7 @@ class SpotifyImporter {
       done.add('playlists');
       save();
     }
-    ctx.progress(1, 'Spotify-Import abgeschlossen');
+    ctx.progress(1, L10n.current.jobDone(L10n.current.jobSpotifyImport));
     _logger.info('spotify', 'Import abgeschlossen');
   }
 
@@ -81,7 +82,7 @@ class SpotifyImporter {
       });
       count += buffer.length;
       buffer.clear();
-      ctx.progress(base + weight * (total == 0 ? 1 : count / total), 'Lieblingssongs: $count von $total');
+      ctx.progress(base + weight * (total == 0 ? 1 : count / total), L10n.current.progressFavorites(count, total));
       await Future<void>.delayed(Duration.zero); // UI atmen lassen
     }
 
@@ -97,7 +98,7 @@ class SpotifyImporter {
   }
 
   Future<void> _importAlbums(JobContext ctx, double base) async {
-    ctx.progress(base, 'Gespeicherte Alben …');
+    ctx.progress(base, L10n.current.progressSavedAlbums);
     final seen = <String>{};
     final entries = <RemoteEntry<RemoteAlbum>>[];
     await for (final e in api.savedAlbums()) {
@@ -116,7 +117,7 @@ class SpotifyImporter {
   }
 
   Future<void> _importArtists(JobContext ctx, double base) async {
-    ctx.progress(base, 'Gefolgte Künstler …');
+    ctx.progress(base, L10n.current.progressFollowedArtists);
     final artists = <RemoteArtist>[];
     await for (final a in api.followedArtists()) {
       ctx.throwIfCancelled();
@@ -142,7 +143,7 @@ class SpotifyImporter {
     Set<String> playlistsDone,
     void Function() save,
   ) async {
-    ctx.progress(base, 'Playlists werden aufgelistet …');
+    ctx.progress(base, L10n.current.progressListingPlaylists);
     final playlists = <RemotePlaylist>[];
     await for (final p in api.playlists(me)) {
       playlists.add(p);
@@ -159,7 +160,7 @@ class SpotifyImporter {
       if (!p.readable) {
         skippedForeign++;
       } else if (upsert.contentChanged) {
-        ctx.progress(progress, 'Playlist ${i + 1}/${playlists.length}: ${p.name}');
+        ctx.progress(progress, L10n.current.progressPlaylistOf(i + 1, playlists.length, p.name));
         await _importPlaylistItems(ctx, p, upsert.id);
       }
       playlistsDone.add(p.id);

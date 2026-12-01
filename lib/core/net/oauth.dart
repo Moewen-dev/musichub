@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 
 import '../log/app_logger.dart';
+import '../../l10n/l10n.dart';
 
 class OAuthException implements Exception {
   OAuthException(this.message, {this.code});
@@ -251,11 +252,10 @@ class OAuthPkceClient {
   }
 
   static String _resultPage(String? error) {
-    final title = error == null ? 'Anmeldung erfolgreich' : 'Anmeldung fehlgeschlagen';
-    final text = error == null
-        ? 'Du kannst dieses Fenster schließen und zu MusicHub zurückkehren.'
-        : const HtmlEscape().convert(error);
-    return '<!doctype html><html lang="de"><meta charset="utf-8">'
+    final l = L10n.current;
+    final title = error == null ? l.browserLoginSuccess : l.loginFailed;
+    final text = error == null ? l.browserLoginClose : const HtmlEscape().convert(error);
+    return '<!doctype html><html lang="${l.localeName}"><meta charset="utf-8">'
         '<title>$title</title>'
         '<body style="font-family:sans-serif;background:#111;color:#eee;'
         'display:grid;place-items:center;height:100vh;margin:0">'

@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/sync_widgets.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
+import '../../l10n/l10n.dart';
 
 class PlaylistsScreen extends StatefulWidget {
   const PlaylistsScreen({super.key, required this.services});
@@ -50,18 +51,18 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     super.dispose();
   }
 
-  static String _count(int n) => n == 1 ? '1 Playlist' : '$n Playlists';
+  String _count(int n) => context.l10n.playlistCount(n);
 
   String _origin(PlaylistRow p) => switch (p.originService) {
-        'spotify' => 'aus Spotify',
-        'spotify-export' => 'aus Spotify-Datenexport',
-        'tidal' => 'aus Tidal',
-        null => 'Eigene',
+        'spotify' => context.l10n.originSpotify,
+        'spotify-export' => context.l10n.originSpotifyExport,
+        'tidal' => context.l10n.originTidal,
+        null => context.l10n.originOwn,
         final other => other,
       };
 
   Future<void> _create() async {
-    final name = await showNameDialog(context, title: 'Neue Playlist', confirm: 'Anlegen');
+    final name = await showNameDialog(context, title: context.l10n.newPlaylist, confirm: context.l10n.create);
     if (name == null) return;
     final id = _editor.create(name);
     _reload();
@@ -78,21 +79,21 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   Future<void> _onMenu(PlaylistRow p, String action) async {
     switch (action) {
       case 'rename':
-        final name = await showNameDialog(context, title: 'Playlist umbenennen', initial: p.name);
+        final name = await showNameDialog(context, title: context.l10n.renamePlaylist, initial: p.name);
         if (name != null) _editor.rename(p.id, name);
       case 'delete':
         final ok = await confirmDialog(
           context,
-          title: '„${p.name}“ löschen?',
-          text: 'Die Playlist wird gelöscht. Die Songs bleiben in deiner Bibliothek.',
-          action: 'Löschen',
+          title: context.l10n.deleteNamedTitle(p.name),
+          text: context.l10n.deletePlaylistText,
+          action: context.l10n.delete,
         );
         if (ok) {
           _editor.delete(p.id);
-          if (mounted) showUndoSnackBar(context, widget.services, '„${p.name}“ gelöscht');
+          if (mounted) showUndoSnackBar(context, widget.services, context.l10n.deletedNamed(p.name));
         }
       case 'copy':
-        final name = await showNameDialog(context, title: 'Als eigene Playlist kopieren', initial: p.name, confirm: 'Kopieren');
+        final name = await showNameDialog(context, title: context.l10n.copyAsOwnPlaylist, initial: p.name, confirm: context.l10n.copy);
         if (name != null) _editor.copyAsOwn(p.id, name);
       case 'folder':
         await _chooseFolder(p);
@@ -105,16 +106,16 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     final choice = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: Text('„${p.name}“ verschieben nach'),
+        title: Text(context.l10n.moveToFolderTitle(p.name)),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.of(context).pop(create),
-            child: const ListTile(leading: Icon(Icons.create_new_folder_outlined), title: Text('Neuer Ordner …')),
+            child: ListTile(leading: const Icon(Icons.create_new_folder_outlined), title: Text(context.l10n.newFolderEllipsis)),
           ),
           if (p.folderId != null)
             SimpleDialogOption(
               onPressed: () => Navigator.of(context).pop(none),
-              child: const ListTile(leading: Icon(Icons.vertical_align_top), title: Text('Kein Ordner (oberste Ebene)')),
+              child: ListTile(leading: const Icon(Icons.vertical_align_top), title: Text(context.l10n.noFolder)),
             ),
           for (final f in _folders)
             if (f.id != p.folderId)
@@ -128,7 +129,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     if (choice == null || !mounted) return;
     var folderId = choice == none ? null : choice;
     if (choice == create) {
-      final name = await showNameDialog(context, title: 'Neuer Ordner', confirm: 'Anlegen');
+      final name = await showNameDialog(context, title: context.l10n.newFolder, confirm: context.l10n.create);
       if (name == null) return;
       folderId = _editor.createFolder(name);
     }
@@ -136,7 +137,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   }
 
   Future<void> _createFolder() async {
-    final name = await showNameDialog(context, title: 'Neuer Ordner', confirm: 'Anlegen');
+    final name = await showNameDialog(context, title: context.l10n.newFolder, confirm: context.l10n.create);
     if (name == null) return;
     _editor.createFolder(name);
     _reload();
@@ -145,18 +146,18 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   Future<void> _onFolderMenu(FolderRow f, String action) async {
     switch (action) {
       case 'rename':
-        final name = await showNameDialog(context, title: 'Ordner umbenennen', initial: f.name);
+        final name = await showNameDialog(context, title: context.l10n.renameFolder, initial: f.name);
         if (name != null) _editor.renameFolder(f.id, name);
       case 'delete':
         final ok = await confirmDialog(
           context,
-          title: 'Ordner „${f.name}“ löschen?',
-          text: 'Die Playlists darin bleiben erhalten und stehen danach wieder auf oberster Ebene.',
-          action: 'Löschen',
+          title: context.l10n.deleteFolderTitle(f.name),
+          text: context.l10n.deleteFolderText,
+          action: context.l10n.delete,
         );
         if (ok) {
           _editor.deleteFolder(f.id);
-          if (mounted) showUndoSnackBar(context, widget.services, 'Ordner „${f.name}“ gelöscht');
+          if (mounted) showUndoSnackBar(context, widget.services, context.l10n.folderDeleted(f.name));
         }
     }
     _reload();
@@ -177,11 +178,11 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
           initiallyExpanded: true,
           childrenPadding: const EdgeInsets.only(left: 24),
           trailing: PopupMenuButton<String>(
-            tooltip: 'Ordner-Aktionen',
+            tooltip: context.l10n.folderActions,
             onSelected: (a) => _onFolderMenu(f, a),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'rename', child: Text('Umbenennen')),
-              PopupMenuItem(value: 'delete', child: Text('Löschen')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'rename', child: Text(context.l10n.rename)),
+              PopupMenuItem(value: 'delete', child: Text(context.l10n.delete)),
             ],
           ),
           children: [for (final p in byFolder[f.id] ?? const <PlaylistRow>[]) _tile(context, p)],
@@ -205,22 +206,22 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                 OutlinedButton.icon(
                   onPressed: _createFolder,
                   icon: const Icon(Icons.create_new_folder_outlined),
-                  label: const Text('Neuer Ordner'),
+                  label: Text(context.l10n.newFolder),
                 )
               else
                 IconButton.outlined(
-                  tooltip: 'Neuer Ordner',
+                  tooltip: context.l10n.newFolder,
                   onPressed: _createFolder,
                   icon: const Icon(Icons.create_new_folder_outlined),
                 ),
               const SizedBox(width: 8),
-              FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: const Text('Neue Playlist')),
+              FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: Text(context.l10n.newPlaylist)),
             ],
           ),
         ),
         Expanded(
           child: _playlists.isEmpty && _folders.isEmpty
-              ? const Center(child: Text('Noch keine Playlists. Lege eine an oder importiere sie über die Einstellungen.'))
+              ? Center(child: Text(context.l10n.noPlaylistsYet))
               : ListView(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   children: _entries(context),
@@ -232,7 +233,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
 
   Widget _tile(BuildContext context, PlaylistRow p) {
     final theme = Theme.of(context);
-    final details = ['${p.itemCount} Songs', _origin(p), if (p.owner != null) 'von ${p.owner}'].join(' · ');
+    final details = [context.l10n.songCount(p.itemCount), _origin(p), if (p.owner != null) context.l10n.byOwner(p.owner!)].join(' · ');
     return ListTile(
       // Eigene Playlists in Bernstein, importierte in der Farbe ihres Dienstes.
       leading: CircleAvatar(
@@ -244,22 +245,22 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       ),
       title: Text(p.name),
       subtitle: Text(
-        p.readable ? details : '$details\nInhalte per API nicht lesbar – in Spotify in eine eigene Playlist kopieren',
+        p.readable ? details : '$details\n${context.l10n.playlistNotReadable}',
         maxLines: p.readable ? 1 : 3,
         overflow: TextOverflow.ellipsis,
       ),
       isThreeLine: !p.readable,
       onTap: p.editable || p.itemCount > 0 ? () => _open(p) : null,
       trailing: PopupMenuButton<String>(
-        tooltip: 'Playlist-Aktionen',
+        tooltip: context.l10n.playlistActions,
         onSelected: (a) => _onMenu(p, a),
         itemBuilder: (_) => [
-          const PopupMenuItem(value: 'folder', child: Text('In Ordner verschieben …')),
+          PopupMenuItem(value: 'folder', child: Text(context.l10n.moveToFolderEllipsis)),
           if (p.editable) ...[
-            const PopupMenuItem(value: 'rename', child: Text('Umbenennen')),
-            const PopupMenuItem(value: 'delete', child: Text('Löschen')),
+            PopupMenuItem(value: 'rename', child: Text(context.l10n.rename)),
+            PopupMenuItem(value: 'delete', child: Text(context.l10n.delete)),
           ] else if (p.itemCount > 0)
-            const PopupMenuItem(value: 'copy', child: Text('Als eigene Playlist kopieren')),
+            PopupMenuItem(value: 'copy', child: Text(context.l10n.copyAsOwnPlaylist)),
         ],
       ),
     );
@@ -325,11 +326,11 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
   void _remove(LibraryRow row) {
     _editor.removeItems(widget.playlistId, [row.itemId!]);
     _reload();
-    showUndoSnackBar(context, widget.services, '„${row.title}“ entfernt');
+    showUndoSnackBar(context, widget.services, context.l10n.removedNamed(row.title));
   }
 
   Future<void> _copy() async {
-    final name = await showNameDialog(context, title: 'Als eigene Playlist kopieren', initial: _playlist.name, confirm: 'Kopieren');
+    final name = await showNameDialog(context, title: context.l10n.copyAsOwnPlaylist, initial: _playlist.name, confirm: context.l10n.copy);
     if (name == null || !mounted) return;
     final id = _editor.copyAsOwn(widget.playlistId, name);
     await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
@@ -346,7 +347,7 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
       appBar: AppBar(
         title: Text(_playlist.name),
         actions: [
-          Center(child: Text('${_rows.length} Songs · ${formatDuration(total)}', style: muted)),
+          Center(child: Text('${context.l10n.songCount(_rows.length)} · ${formatDuration(total)}', style: muted)),
           const SizedBox(width: 16),
         ],
       ),
@@ -355,11 +356,10 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
         children: [
           if (!_playlist.editable)
             MaterialBanner(
-              content: const Text(
-                'Importierte Playlist: wird bei jedem Import aus dem Dienst übernommen. '
-                'Zum Bearbeiten eine eigene Kopie anlegen.',
+              content: Text(
+                context.l10n.importedPlaylistHint,
               ),
-              actions: [TextButton(onPressed: _copy, child: const Text('Als eigene Playlist kopieren'))],
+              actions: [TextButton(onPressed: _copy, child: Text(context.l10n.copyAsOwnPlaylist))],
             ),
           SyncPanel(key: ValueKey(_playlist.id), services: widget.services, playlist: _playlist),
           const Divider(height: 1),
@@ -377,11 +377,11 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
 
   Widget _editableList(TextStyle? muted) {
     if (_rows.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Noch leer. Füge Songs in der Bibliothek über das Menü ⋮ → „Zu Playlist hinzufügen“ hinzu.',
+            context.l10n.playlistEmptyHint,
             textAlign: TextAlign.center,
           ),
         ),

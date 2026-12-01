@@ -7,6 +7,7 @@ import '../model/remote.dart';
 import 'sync_diff.dart';
 import 'sync_remote.dart';
 import 'sync_store.dart';
+import '../../l10n/l10n.dart';
 
 /// Vorschau eines Sync-Vorgangs (LH-32), Grundlage der Bestätigung.
 class SyncPreview {
@@ -139,11 +140,11 @@ class PlaylistSync {
     final runId = store.startRun(target.id);
     var current = target;
     try {
-      progress?.call('Vergleiche …');
+      progress?.call(L10n.current.progressComparing);
       var plan = await preview(current, adopt: adopt);
 
       if (current.remotePlaylistId == null) {
-        progress?.call('Lege Playlist in ${_serviceName()} an …');
+        progress?.call(L10n.current.progressCreatingPlaylist(_serviceName()));
         final remoteId = await remote.createPlaylist(plan.playlistName);
         store.setRemote(current.id, remoteId);
         current = store.target(current.id)!;
@@ -154,7 +155,7 @@ class PlaylistSync {
       var step = 0;
       for (final op in plan.diff.ops) {
         step++;
-        progress?.call('Übertrage ($step/${plan.diff.ops.length}) …');
+        progress?.call(L10n.current.progressTransferring(step, plan.diff.ops.length));
         switch (op) {
           case RemoveOp(:final items):
             await remote.removeItems(remoteId, items);
@@ -167,7 +168,7 @@ class PlaylistSync {
 
       final adopted = plan.hubEditable ? await _adoptIntoHub(current.playlistId, plan) : 0;
 
-      progress?.call('Prüfe Ergebnis …');
+      progress?.call(L10n.current.progressVerifying);
       final after = [for (final i in await remote.playlistItems(remoteId)) i.trackId];
       store.saveSnapshot(current.id, after);
       final verified = _sameList(after, plan.diff.desired);
@@ -181,10 +182,10 @@ class PlaylistSync {
         removed: plan.diff.removed.length,
         unavailable: _trackLabels(skipped),
         log: [
-          if (plan.createRemote) 'Playlist angelegt',
-          if (plan.diff.moved > 0) '${plan.diff.moved} verschoben',
-          if (adopted > 0) '$adopted externe Änderung(en) übernommen',
-          if (!verified) 'Stand im Dienst weicht vom Soll ab – beim nächsten Sync wird neu verglichen',
+          if (plan.createRemote) L10n.current.syncLogCreated,
+          if (plan.diff.moved > 0) L10n.current.syncLogMoved(plan.diff.moved),
+          if (adopted > 0) L10n.current.syncLogAdopted(adopted),
+          if (!verified) L10n.current.syncLogNotVerified,
         ].join(' · '),
       );
       return SyncResult(
@@ -261,7 +262,7 @@ class PlaylistSync {
     final unknown = [for (final e in changes) if (e.added && _hubTrackFor(e.trackId) == null) e.trackId];
     final fetched = {for (final t in unknown.isEmpty ? const <RemoteTrack>[] : await remote.tracks(unknown)) t.id: t};
 
-    return _editor.undo.record('Änderungen aus ${_serviceName()} übernommen', () {
+    return _editor.undo.record(L10n.current.undoAdoptedFrom(_serviceName()), () {
       var count = 0;
       for (final e in changes) {
         final hubTrack = _hubTrackFor(e.trackId) ?? (fetched[e.trackId] == null ? null : _writer.upsertTrack(fetched[e.trackId]!));

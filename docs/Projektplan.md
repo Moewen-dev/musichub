@@ -30,7 +30,8 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [x] SQLite + Migrationssystem, Schema v1 inkl. UUIDv7, Tombstones, `change_log`, HLC, FTS5 (18 Tests)
 - [x] Job-Queue mit Fortschritt, Abbruch, Checkpoints und Wiederaufnahme nach Neustart (8 Tests)
 - [x] App-Shell: responsive Navigation (Seitenleiste / Menü), Dark Mode, Einstellungen (3 Widget-Tests)
-- [ ] Deutsche Texte über `l10n` auslagern
+- [x] Texte über `l10n` ausgelagert (`lib/l10n/app_de.arb`, Vorlage) und Englisch ergänzt (`app_en.arb`); Sprache in den Einstellungen wählbar (System / Deutsch / English), Zahlen und Daten im Format der Sprache
+- [ ] Englische Texte gegenlesen
 - [x] Secure Storage (OS-Schlüsselspeicher), Logging mit Rotation und Token-Maskierung, Backup per `VACUUM INTO` inkl. Knopf in den Einstellungen
 - [x] HTTP-Hilfsschicht (Retry, 429/Retry-After, 5xx-Backoff, Token-Refresh bei 401) + OAuth-PKCE mit Loopback-Server und Token-Manager (24 Tests)
 - [x] Windows-Build läuft, App startet, Log und Datenbank werden angelegt

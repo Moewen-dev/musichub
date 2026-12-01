@@ -6,3 +6,5 @@ analyzer:
     - android/**
     - windows/**
     - linux/**
+    # Von `flutter gen-l10n` erzeugt (aus lib/l10n/*.arb).
+    - lib/l10n/app_localizations*.dart

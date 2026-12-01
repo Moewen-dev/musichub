@@ -8,7 +8,7 @@ final spotifyDefinition = ServiceDefinition(
   apiBase: SpotifyConfig.apiBase,
   oauth: SpotifyConfig.oauth,
   isValidClientId: SpotifyConfig.isValidClientId,
-  clientIdHint: 'Eine Spotify-Client-ID besteht aus 32 Zeichen (0–9, a–f).',
+  clientIdHint: (l) => l.spotifyClientIdHint,
   loadUserName: (client) async {
     final me = await SpotifyApi(client).me();
     return me.displayName ?? me.id;
@@ -21,7 +21,7 @@ final tidalDefinition = ServiceDefinition(
   apiBase: TidalConfig.apiBase,
   oauth: TidalConfig.oauth,
   isValidClientId: TidalConfig.isValidClientId,
-  clientIdHint: 'Die Client-ID findest du im Tidal-Developer-Portal unter deiner App (8–64 Zeichen).',
+  clientIdHint: (l) => l.tidalClientIdHint,
   defaultHeaders: TidalConfig.headers,
   loadUserName: (client) async {
     final me = await TidalApi(client).me();

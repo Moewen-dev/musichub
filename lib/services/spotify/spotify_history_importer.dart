@@ -10,6 +10,7 @@ import '../../core/history/history_store.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/log/app_logger.dart';
 import 'spotify_export_importer.dart' show SpotifyExportException;
+import '../../l10n/l10n.dart';
 
 /// Importiert die Spotify-Hörhistorie (Pflichtenheft 3.3).
 ///
@@ -32,15 +33,12 @@ class SpotifyHistoryImporter {
 
   Future<void> run(JobContext ctx) async {
     final paths = (ctx.payload['paths'] as List? ?? const []).cast<String>();
-    if (paths.isEmpty) throw SpotifyExportException('Keine Datei angegeben');
+    if (paths.isEmpty) throw SpotifyExportException((l) => l.historyNoFile);
 
-    ctx.progress(0.02, 'Hörhistorie wird gelesen …');
+    ctx.progress(0.02, L10n.current.historyReading);
     final records = useIsolate ? await Isolate.run(() => parsePaths(paths)) : parsePaths(paths);
     if (records.isEmpty) {
-      throw SpotifyExportException(
-        'Keine Hörhistorie gefunden. Erwartet werden Dateien wie '
-        '„Streaming_History_Audio_….json“, „endsong_….json“ oder „StreamingHistory….json“.',
-      );
+      throw SpotifyExportException((l) => l.historyNotFound);
     }
     ctx.throwIfCancelled();
 
@@ -52,14 +50,14 @@ class SpotifyHistoryImporter {
       ctx.throwIfCancelled();
       added += store.insert(HistoryStore.spotify, records.skip(i).take(chunk), linker);
       final done = (i + chunk).clamp(0, records.length);
-      ctx.progress(0.05 + 0.85 * done / records.length, 'Wiedergaben: $done von ${records.length}');
+      ctx.progress(0.05 + 0.85 * done / records.length, L10n.current.progressPlays(done, records.length));
       await Future<void>.delayed(Duration.zero);
     }
 
-    ctx.progress(0.92, 'Songs zuordnen …');
+    ctx.progress(0.92, L10n.current.progressLinking);
     final linked = store.relink(linker);
     final duplicates = store.markDuplicates();
-    ctx.progress(1, 'Hörhistorie importiert');
+    ctx.progress(1, L10n.current.historyDone);
     _logger.info(
       'history',
       'Spotify-Historie: ${records.length} gelesen, $added neu, $linked nachträglich zugeordnet, '
@@ -95,7 +93,7 @@ class SpotifyHistoryImporter {
     try {
       archive = ZipDecoder().decodeBytes(bytes);
     } catch (_) {
-      throw SpotifyExportException('Die Datei ist kein gültiges ZIP-Archiv.');
+      throw SpotifyExportException((l) => l.historyBadZip);
     }
     return {
       for (final f in archive.files)
@@ -115,7 +113,7 @@ class SpotifyHistoryImporter {
       try {
         json = jsonDecode(files[name]!);
       } on FormatException {
-        throw SpotifyExportException('$name ist keine gültige JSON-Datei.');
+        throw SpotifyExportException((l) => l.historyBadJson(name));
       }
       if (json is! List) continue;
       for (final e in json) {

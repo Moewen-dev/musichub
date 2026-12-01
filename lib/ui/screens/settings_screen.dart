@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_info.dart';
 import '../../app/app_services.dart';
+import '../../app/language_setting.dart';
 import '../../app/secret_backend.dart';
 import '../../services/spotify/spotify_api.dart';
 import '../../services/spotify/spotify_export_importer.dart';
@@ -17,6 +18,7 @@ import 'lastfm_settings.dart';
 import 'service_settings.dart';
 import 'setup_wizard.dart';
 import 'stats_screen.dart';
+import '../../l10n/l10n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.services});
@@ -33,8 +35,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   AppServices get _s => widget.services;
 
   Future<void> _importSpotifyExport() async {
-    final file = await openFile(acceptedTypeGroups: const [
-      XTypeGroup(label: 'Spotify-Datenexport (ZIP)', extensions: ['zip']),
+    final file = await openFile(acceptedTypeGroups: [
+      XTypeGroup(label: context.l10n.spotifyExportZip, extensions: const ['zip']),
     ]);
     if (file == null) return;
     _s.jobs.enqueue(SpotifyExportImporter.jobType, {'path': file.path});
@@ -47,11 +49,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final file = _s.backups.create();
       _s.logger.info('backup', 'Backup erstellt: ${file.path}');
       messenger.showSnackBar(
-        SnackBar(content: Text('Backup erstellt: ${file.uri.pathSegments.last}')),
+        SnackBar(content: Text(context.l10n.backupCreated(file.uri.pathSegments.last))),
       );
     } catch (e, stack) {
       _s.logger.error('backup', 'Backup fehlgeschlagen', e, stack);
-      messenger.showSnackBar(SnackBar(content: Text('Backup fehlgeschlagen: $e')));
+      messenger.showSnackBar(SnackBar(content: Text(context.l10n.backupFailed('$e'))));
     } finally {
       if (mounted) setState(() => _backupRunning = false);
     }
@@ -68,20 +70,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final info = await checker.check(includeDismissed: true);
     if (!mounted) return;
     setState(() => _checkingUpdate = false);
-    if (info == null) return _snack('MusicHub ist aktuell (Version $appVersion).');
+    if (info == null) return _snack(context.l10n.upToDate(appVersion));
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Version ${info.version} ist verfügbar'),
-        content: Text(info.notes ?? 'Du hast Version $appVersion.'),
+        title: Text(context.l10n.versionAvailable(info.version)),
+        content: Text(info.notes ?? context.l10n.youHaveVersion(appVersion)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Später')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.updateLater)),
           FilledButton(
             onPressed: () {
               Navigator.pop(context);
               _s.openUrl(info.url);
             },
-            child: const Text('Herunterladen'),
+            child: Text(context.l10n.updateDownload),
           ),
         ],
       ),
@@ -90,27 +92,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _exportReport() async {
     final report = _s.errorReport();
+    final l = context.l10n;
     final location = await getSaveLocation(
       suggestedName: report.suggestedFileName(),
-      acceptedTypeGroups: const [XTypeGroup(label: 'Textdatei', extensions: ['txt'])],
+      acceptedTypeGroups: [XTypeGroup(label: l.textFile, extensions: const ['txt'])],
     );
     if (location == null) return;
     try {
       await File(location.path).writeAsString(report.build());
       _s.logger.info('app', 'Fehlerbericht exportiert');
-      _snack('Fehlerbericht gespeichert. Du kannst die Datei jetzt weitergeben.');
+      _snack(l.errorReportSaved);
     } catch (e, stack) {
       _s.logger.error('app', 'Fehlerbericht fehlgeschlagen', e, stack);
-      _snack('Fehlerbericht konnte nicht gespeichert werden: $e');
+      _snack(l.errorReportFailed('$e'));
     }
   }
 
   String get _secretStorage => switch (_s.secretBackend.state) {
-        SecretState.system => 'Schlüsselspeicher des Systems',
-        SecretState.password => 'mit deinem Passwort verschlüsselt',
-        SecretState.session => 'nur bis zum Beenden (nicht gespeichert)',
-        _ => 'gesperrt',
+        SecretState.system => context.l10n.secretsSystem,
+        SecretState.password => context.l10n.secretsPassword,
+        SecretState.session => context.l10n.secretsSession,
+        _ => context.l10n.secretsLocked,
       };
+
+  /// Sprache der Oberfläche: System, Deutsch oder Englisch.
+  Widget _languageTile(BuildContext context) {
+    final l = context.l10n;
+    final current = _s.language.value;
+    String name(Locale? locale) => switch (locale?.languageCode) {
+          'de' => 'Deutsch',
+          'en' => 'English',
+          _ => l.languageSystem,
+        };
+    return ListTile(
+      leading: const Icon(Icons.translate),
+      title: Text(l.language),
+      subtitle: Text(name(current)),
+      trailing: PopupMenuButton<String>(
+        tooltip: l.language,
+        icon: const Icon(Icons.expand_more),
+        onSelected: (code) => setState(() => _s.language.set(code == 'system' ? null : Locale(code))),
+        itemBuilder: (_) => [
+          for (final locale in [null, ...LanguageSetting.supported])
+            CheckedPopupMenuItem(
+              value: locale?.languageCode ?? 'system',
+              checked: locale?.languageCode == current?.languageCode,
+              child: Text(name(locale)),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,11 +154,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         if (isWideLayout(context)) ...[
-          Text('Einstellungen', style: theme.textTheme.headlineSmall),
+          Text(context.l10n.navSettings, style: theme.textTheme.headlineSmall),
           const SizedBox(height: 16),
         ],
         _Section(
-          title: 'Dienste',
+          title: context.l10n.servicesSection,
           children: [
             ServiceSettings(
               services: _s,
@@ -134,17 +166,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               color: const Color(0xFF00C8C8),
               redirectUri: TidalConfig.redirectUri,
               dashboardUrl: Uri.parse('https://developer.tidal.com/dashboard'),
-              setupSteps: 'Im Tidal-Developer-Portal eine App anlegen und die Scopes '
-                  '„user.read, collection.read/write, playlists.read/write, search.read“ aktivieren.',
+              setupSteps: context.l10n.tidalSetupSteps,
               importJobType: TidalImporter.jobType,
               extraActions: [
                 ServiceExtraAction(
-                  label: 'Lieblingssongs nach Tidal übertragen',
+                  label: context.l10n.transferFavorites('Tidal'),
                   icon: Icons.favorite_border,
                   onPressed: () => showFavoritesSyncDialog(context, _s, TidalConfig.service),
                 ),
                 ServiceExtraAction(
-                  label: 'Sync-Protokoll',
+                  label: context.l10n.syncLogTitle,
                   icon: Icons.history,
                   onPressed: () => showSyncLog(context, _s),
                 ),
@@ -157,18 +188,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               color: const Color(0xFF1DB954),
               redirectUri: SpotifyConfig.redirectUri,
               dashboardUrl: Uri.parse('https://developer.spotify.com/dashboard'),
-              setupSteps: 'Im Spotify-Developer-Dashboard eine App anlegen (Web API auswählen).',
+              setupSteps: context.l10n.spotifySetupSteps,
               importJobType: SpotifyImporter.jobType,
-              note: 'Hinweis: Spotify verlangt für eigene Entwickler-Apps ein Premium-Abo des '
-                  'App-Besitzers. Ohne Premium: den Datenexport importieren.',
+              note: context.l10n.spotifyPremiumNote,
               extraActions: [
                 ServiceExtraAction(
-                  label: 'Datenexport importieren (ZIP)',
+                  label: context.l10n.importDataExport,
                   icon: Icons.folder_zip_outlined,
                   onPressed: _importSpotifyExport,
                 ),
                 ServiceExtraAction(
-                  label: 'Hörhistorie importieren (ZIP/JSON)',
+                  label: context.l10n.importHistoryFile,
                   icon: Icons.history,
                   onPressed: () => importSpotifyHistory(_s),
                 ),
@@ -180,13 +210,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 16),
         _Section(
-          title: 'Daten',
+          title: context.l10n.languageSection,
+          children: [_languageTile(context)],
+        ),
+        const SizedBox(height: 16),
+        _Section(
+          title: context.l10n.dataSection,
           children: [
             ListTile(
               leading: const Icon(Icons.backup),
-              title: const Text('Backup jetzt erstellen'),
+              title: Text(context.l10n.createBackupNow),
               subtitle: Text(
-                backupCount == 0 ? 'Noch keine Backups' : '$backupCount Backup(s) vorhanden',
+                backupCount == 0 ? context.l10n.noBackupsYet : context.l10n.backupsAvailable(backupCount),
               ),
               trailing: _backupRunning
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -196,14 +231,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.storage),
-              title: const Text('Datenbank'),
-              subtitle: Text('Schema-Version ${_s.database.schemaVersion}'),
+              title: Text(context.l10n.database),
+              subtitle: Text(context.l10n.schemaVersion(_s.database.schemaVersion)),
             ),
             if (dataDir != null) ...[
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.folder_outlined),
-                title: const Text('Datenordner'),
+                title: Text(context.l10n.dataFolder),
                 subtitle: SelectableText(dataDir),
               ),
             ],
@@ -211,12 +246,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 16),
         _Section(
-          title: 'Hilfe & Info',
+          title: context.l10n.helpSection,
           children: [
             ListTile(
               leading: const Icon(Icons.assistant_outlined),
-              title: const Text('Einrichtungsassistent öffnen'),
-              subtitle: const Text('Dienste Schritt für Schritt verbinden'),
+              title: Text(context.l10n.openSetupWizard),
+              subtitle: Text(context.l10n.openSetupWizardHint),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 await showSetupWizard(context, _s);
@@ -226,16 +261,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.bug_report_outlined),
-              title: const Text('Fehlerbericht exportieren'),
-              subtitle: const Text('Protokoll ohne Anmeldedaten, Namen oder Songs, zum Weitergeben bei Problemen'),
+              title: Text(context.l10n.exportErrorReport),
+              subtitle: Text(context.l10n.exportErrorReportHint),
               trailing: const Icon(Icons.chevron_right),
               onTap: _exportReport,
             ),
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.new_releases_outlined),
-              title: Text('Version $appVersion'),
-              subtitle: Text(_s.updateChecker == null ? 'Update-Prüfung in diesem Build aus' : 'Nach Updates suchen'),
+              title: Text(context.l10n.versionLabel(appVersion)),
+              subtitle: Text(_s.updateChecker == null ? context.l10n.updateCheckOff : context.l10n.checkForUpdates),
               trailing: _checkingUpdate
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : null,
@@ -244,13 +279,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.key_outlined),
-              title: const Text('Anmeldungen gespeichert'),
+              title: Text(context.l10n.signInsStored),
               subtitle: Text(_secretStorage),
             ),
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.devices),
-              title: const Text('Geräte-ID'),
+              title: Text(context.l10n.deviceId),
               subtitle: SelectableText(_s.database.deviceId),
             ),
           ],

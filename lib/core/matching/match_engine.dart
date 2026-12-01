@@ -4,6 +4,7 @@ import '../model/remote.dart';
 import '../net/api_client.dart';
 import 'match_scorer.dart';
 import 'match_store.dart';
+import '../../l10n/l10n.dart';
 
 /// Suche in einem Zieldienst (Adapter je Dienst).
 abstract interface class MatchTarget {
@@ -135,7 +136,7 @@ class MatchJob {
     final total = done + store.pendingCount(service, retryNotFound: retry);
 
     final engine = MatchEngine(store, service, target: localOnly ? null : targetFor(service), logger: _logger);
-    ctx.progress(0, 'Abgleich mit $label wird vorbereitet …');
+    ctx.progress(0, L10n.current.progressMatchPrepare(label));
     _logger.info('match', 'Abgleich $service gestartet: ${total - done} offen, ${engine.index.length} lokale Kandidaten');
 
     while (true) {
@@ -154,7 +155,7 @@ class MatchJob {
         }
         after = id;
         done++;
-        ctx.progress(total == 0 ? 1 : done / total, 'Abgleich mit $label: $done / $total');
+        ctx.progress(total == 0 ? 1 : done / total, L10n.current.progressMatch(label, done, total));
       }
       ctx.checkpoint({'after': after, 'done': done, 'counts': counts});
     }

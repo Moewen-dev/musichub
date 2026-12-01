@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/tag_dialogs.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
+import '../../l10n/l10n.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, required this.services, required this.onOpenSettings});
@@ -38,13 +39,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
   LibrarySort _sort = LibrarySort.artist;
   bool _ascending = true;
 
-  static const _sortLabels = {
-    LibrarySort.artist: 'Künstler',
-    LibrarySort.title: 'Titel',
-    LibrarySort.album: 'Album',
-    LibrarySort.duration: 'Dauer',
-    LibrarySort.added: 'Hinzugefügt',
-  };
+  Map<LibrarySort, String> get _sortLabels => {
+        LibrarySort.artist: context.l10n.sortArtist,
+        LibrarySort.title: context.l10n.sortTitle,
+        LibrarySort.album: context.l10n.sortAlbum,
+        LibrarySort.duration: context.l10n.sortDuration,
+        LibrarySort.added: context.l10n.sortAdded,
+      };
 
   @override
   void initState() {
@@ -115,7 +116,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget _tagFilterButton(ThemeData theme) {
     final active = _tagFilter == null ? null : _tags[_tagFilter];
     return PopupMenuButton<String>(
-      tooltip: 'Nach Tag filtern',
+      tooltip: context.l10n.filterByTag,
       onSelected: (v) async {
         if (v == _manage) {
           await manageTags(context, widget.services);
@@ -126,11 +127,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _reload();
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(value: _all, child: Text('Alle Songs')),
+        PopupMenuItem(value: _all, child: Text(context.l10n.allSongs)),
         for (final t in _tags.values)
           PopupMenuItem(value: t.id, child: Row(children: [TagChip(t.name, t.color), const SizedBox(width: 8), Text('${t.trackCount}')])),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: _manage, child: Text('Tags verwalten …')),
+        PopupMenuItem(value: _manage, child: Text(context.l10n.manageTagsEllipsis)),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -138,7 +139,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           Icon(Icons.sell_outlined, color: active == null ? null : Color(active.color)),
           if (active != null || isWideLayout(context)) ...[
             const SizedBox(width: 4),
-            Text(active?.name ?? 'Tags'),
+            Text(active?.name ?? context.l10n.tags),
           ],
         ]),
       ),
@@ -150,10 +151,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         final compact = constraints.maxWidth < 1000;
         final selectedIds = [for (final id in _tracks.ids) if (_selected.contains(id)) id];
         void selectAll() => setState(() => _selected.addAll(_tracks.ids));
-        final allLabel = _search.text.isEmpty && _tagFilter == null ? 'Alle auswählen' : 'Alle Treffer auswählen';
+        final allLabel = _search.text.isEmpty && _tagFilter == null ? context.l10n.selectAll : context.l10n.selectAllMatches;
         return Row(
           children: [
-            Text('${_selected.length} ausgewählt', style: theme.textTheme.titleSmall),
+            Text(context.l10n.selectedCount(_selected.length), style: theme.textTheme.titleSmall),
             const SizedBox(width: 8),
             if (compact)
               IconButton(tooltip: allLabel, icon: const Icon(Icons.select_all), onPressed: selectAll)
@@ -162,12 +163,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
             const Spacer(),
             if (compact) ...[
               IconButton(
-                tooltip: 'Tags …',
+                tooltip: context.l10n.tagsEllipsis,
                 icon: const Icon(Icons.sell_outlined),
                 onPressed: () => editTags(context, widget.services, selectedIds),
               ),
               IconButton.filled(
-                tooltip: 'Zu Playlist hinzufügen',
+                tooltip: context.l10n.addToPlaylist,
                 icon: const Icon(Icons.playlist_add),
                 onPressed: _addSelection,
               ),
@@ -175,17 +176,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
               OutlinedButton.icon(
                 onPressed: () => editTags(context, widget.services, selectedIds),
                 icon: const Icon(Icons.sell_outlined),
-                label: const Text('Tags …'),
+                label: Text(context.l10n.tagsEllipsis),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: _addSelection,
                 icon: const Icon(Icons.playlist_add),
-                label: const Text('Zu Playlist hinzufügen'),
+                label: Text(context.l10n.addToPlaylist),
               ),
             ],
             IconButton(
-              tooltip: 'Auswahl aufheben',
+              tooltip: context.l10n.clearSelection,
               icon: const Icon(Icons.close),
               onPressed: () => setState(_selected.clear),
             ),
@@ -205,17 +206,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
             children: [
               Icon(Icons.library_music, size: 64, color: theme.colorScheme.primary),
               const SizedBox(height: 16),
-              Text('Deine Bibliothek ist noch leer', style: theme.textTheme.headlineSmall),
+              Text(context.l10n.libraryEmptyTitle, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
-              const Text(
-                'Verbinde Spotify oder importiere deinen Spotify-Datenexport.',
+              Text(
+                context.l10n.libraryEmptyHint,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: widget.onOpenSettings,
                 icon: const Icon(Icons.link),
-                label: const Text('Zu den Einstellungen'),
+                label: Text(context.l10n.toSettings),
               ),
             ],
           ),
@@ -234,14 +235,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   controller: _search,
                   onChanged: _onSearch,
                   decoration: InputDecoration(
-                    hintText: 'Titel, Künstler oder Album suchen',
+                    hintText: context.l10n.librarySearchHint,
                     prefixIcon: const Icon(Icons.search),
                     border: const OutlineInputBorder(),
                     isDense: true,
                     suffixIcon: _search.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Suche leeren',
+                            tooltip: context.l10n.clearSearch,
                             icon: const Icon(Icons.clear),
                             onPressed: () {
                               _search.clear();
@@ -254,7 +255,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               const SizedBox(width: 8),
               _tagFilterButton(theme),
               PopupMenuButton<LibrarySort>(
-                tooltip: 'Sortieren: ${_sortLabels[_sort]}',
+                tooltip: context.l10n.sortBy(_sortLabels[_sort]!),
                 initialValue: _sort,
                 onSelected: (s) {
                   _sort = s;
@@ -272,7 +273,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ),
               IconButton(
-                tooltip: _ascending ? 'Aufsteigend' : 'Absteigend',
+                tooltip: _ascending ? context.l10n.ascending : context.l10n.descending,
                 icon: Icon(_ascending ? Icons.arrow_upward : Icons.arrow_downward),
                 onPressed: () {
                   _ascending = !_ascending;
@@ -290,7 +291,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ? Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      _search.text.isEmpty && _tagFilter == null ? '$_total Songs' : '${_tracks.length} von $_total Songs',
+                      _search.text.isEmpty && _tagFilter == null ? context.l10n.songCount(_total) : context.l10n.songsOfTotal(_tracks.length, _total),
                       style: theme.textTheme.bodySmall,
                     ),
                   )

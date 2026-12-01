@@ -3,11 +3,17 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/jobs/job_queue.dart';
+import '../../l10n/l10n.dart';
 
 /// Lesbare Namen der Job-Typen.
-String jobLabel(String type) => switch (type) {
-      'spotify.import' => 'Spotify-Import',
-      'spotify.export_import' => 'Import Spotify-Datenexport',
+String jobLabel(AppLocalizations l, String type) => switch (type) {
+      'spotify.import' => l.jobSpotifyImport,
+      'spotify.export_import' => l.jobSpotifyExportImport,
+      'spotify.history_import' => l.jobSpotifyHistoryImport,
+      'tidal.import' => l.jobTidalImport,
+      'lastfm.import' => l.jobLastfmImport,
+      'lastfm.durations' => l.jobLastfmDurations,
+      'match.run' => l.jobMatchRun,
       _ => type,
     };
 
@@ -48,10 +54,12 @@ class _JobBannerState extends State<JobBanner> {
       }
     });
     if (finished) {
+      final l = context.l10n;
+      final label = jobLabel(l, u.type);
       final text = switch (u.status) {
-        JobStatus.done => '${jobLabel(u.type)} abgeschlossen',
-        JobStatus.cancelled => '${jobLabel(u.type)} abgebrochen',
-        _ => '${jobLabel(u.type)} fehlgeschlagen: ${u.error ?? 'unbekannter Fehler'}',
+        JobStatus.done => l.jobDone(label),
+        JobStatus.cancelled => l.jobCancelled(label),
+        _ => l.jobFailed(label, u.error ?? l.unknownError),
       };
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
         content: Text(text),
@@ -87,7 +95,7 @@ class _JobBannerState extends State<JobBanner> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            job.message ?? jobLabel(job.type),
+                            job.message ?? jobLabel(context.l10n, job.type),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium,
@@ -100,7 +108,7 @@ class _JobBannerState extends State<JobBanner> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Abbrechen',
+                      tooltip: context.l10n.cancel,
                       icon: const Icon(Icons.close),
                       onPressed: () => widget.jobs.cancel(job.id),
                     ),

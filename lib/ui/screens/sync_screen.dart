@@ -10,6 +10,7 @@ import '../../core/sync/sync_store.dart';
 import '../theme.dart';
 import '../widgets/sync_widgets.dart';
 import '../widgets/track_list.dart';
+import '../../l10n/l10n.dart';
 
 /// Überblick: welche Playlists in welche Dienste übertragen werden,
 /// plus Lieblingssongs und Protokoll an einer Stelle.
@@ -73,18 +74,18 @@ class _SyncScreenState extends State<SyncScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: isWideLayout(context) ? Text('Sync', style: theme.textTheme.headlineSmall) : const SizedBox()),
+            Expanded(child: isWideLayout(context) ? Text(context.l10n.navSync, style: theme.textTheme.headlineSmall) : const SizedBox()),
             TextButton.icon(
               onPressed: () => showSyncLog(context, widget.services),
               icon: const Icon(Icons.history, size: 18),
-              label: const Text('Protokoll'),
+              label: Text(context.l10n.syncLog),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        Text('Deine Playlists in anderen Diensten aktuell halten.', style: muted),
+        Text(context.l10n.syncIntro, style: muted),
         const SizedBox(height: 24),
-        Text('Playlists', style: theme.textTheme.titleLarge),
+        Text(context.l10n.navPlaylists, style: theme.textTheme.titleLarge),
         const SizedBox(height: 12),
         if (_targets.isEmpty)
           _EmptyTargets(onOpenPlaylists: widget.onOpenPlaylists)
@@ -107,7 +108,7 @@ class _SyncScreenState extends State<SyncScreen> {
             ),
           ),
         const SizedBox(height: 32),
-        Text('Lieblingssongs', style: theme.textTheme.titleLarge),
+        Text(context.l10n.favoriteSongs, style: theme.textTheme.titleLarge),
         const SizedBox(height: 12),
         Wrap(
           spacing: 12,
@@ -120,7 +121,7 @@ class _SyncScreenState extends State<SyncScreen> {
                   _reload();
                 },
                 icon: Icon(Icons.favorite_border, color: Hub.service(s)),
-                label: Text('Lieblingssongs nach ${serviceName(s)} übertragen'),
+                label: Text(context.l10n.transferFavorites(serviceName(s))),
               ),
           ],
         ),
@@ -151,10 +152,10 @@ class _TargetRow extends StatelessWidget {
     final failed = lastRun?.status == 'failed';
     final when = target.lastSyncedAt;
     final status = failed
-        ? 'Letzter Versuch fehlgeschlagen'
+        ? context.l10n.lastAttemptFailed
         : when == null
-            ? 'Noch nie übertragen'
-            : 'Zuletzt ${formatWhen(when)}';
+            ? context.l10n.neverTransferred
+            : context.l10n.lastSynced(formatWhen(context, when));
     final statusLine = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -171,7 +172,7 @@ class _TargetRow extends StatelessWidget {
         ),
       ],
     );
-    final details = '${playlist.itemCount} Songs${target.mode == SyncMode.append ? ', nur hinzufügen' : ''}';
+    final details = [context.l10n.songCount(playlist.itemCount), if (target.mode == SyncMode.append) context.l10n.appendOnly].join(', ');
     return LayoutBuilder(builder: (context, constraints) {
       final compact = constraints.maxWidth < 640;
       return Padding(
@@ -194,7 +195,7 @@ class _TargetRow extends StatelessWidget {
             const SizedBox(width: 8),
             if (compact)
               IconButton.filledTonal(
-                tooltip: 'Nach ${serviceName(target.service)} synchronisieren',
+                tooltip: context.l10n.syncTo(serviceName(target.service)),
                 icon: const Icon(Icons.sync),
                 onPressed: onSync,
               )
@@ -203,10 +204,10 @@ class _TargetRow extends StatelessWidget {
               FilledButton.tonalIcon(
                 onPressed: onSync,
                 icon: const Icon(Icons.sync, size: 18),
-                label: const Text('Synchronisieren'),
+                label: Text(context.l10n.synchronize),
               ),
             ],
-            IconButton(tooltip: 'Protokoll', icon: const Icon(Icons.history), onPressed: onLog),
+            IconButton(tooltip: context.l10n.syncLog, icon: const Icon(Icons.history), onPressed: onLog),
           ],
         ),
       );
@@ -231,17 +232,17 @@ class _EmptyTargets extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Noch keine Playlist wird übertragen', style: theme.textTheme.titleMedium),
+                  Text(context.l10n.noSyncTargetsTitle, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Text(
-                    'Öffne eine Playlist und wähle „In Dienst übertragen …“. Sie erscheint dann hier.',
+                    context.l10n.noSyncTargetsHint,
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 16),
-            FilledButton(onPressed: onOpenPlaylists, child: const Text('Zu den Playlists')),
+            FilledButton(onPressed: onOpenPlaylists, child: Text(context.l10n.toPlaylists)),
           ],
         ),
       ),

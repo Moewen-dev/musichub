@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
 import 'duplicates_view.dart';
+import '../../l10n/l10n.dart';
 
 /// Prüfliste: Abgleich starten und unsichere Zuordnungen entscheiden.
 class ReviewScreen extends StatefulWidget {
@@ -64,16 +65,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   void _confirm(ReviewItem item, ReviewCandidate c) {
     UndoLog(widget.services.database)
-        .record('Zuordnung übernommen', () => _store.confirm(item.trackId, item.service, c.serviceTrackId));
+        .record(context.l10n.matchAccepted, () => _store.confirm(item.trackId, item.service, c.serviceTrackId));
     widget.services.changes.notify();
-    showUndoSnackBar(context, widget.services, 'Zuordnung übernommen');
+    showUndoSnackBar(context, widget.services, context.l10n.matchAccepted);
   }
 
   void _missing(ReviewItem item) {
     UndoLog(widget.services.database)
-        .record('Als „gibt es nicht“ markiert', () => _store.markMissing(item.trackId, item.service));
+        .record(context.l10n.markedMissing, () => _store.markMissing(item.trackId, item.service));
     widget.services.changes.notify();
-    showUndoSnackBar(context, widget.services, 'Als „gibt es dort nicht“ markiert');
+    showUndoSnackBar(context, widget.services, context.l10n.markedMissing);
   }
 
   @override
@@ -82,7 +83,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Abgleich', style: theme.textTheme.titleLarge),
+        Text(context.l10n.matchingTitle, style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -102,13 +103,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ),
         const SizedBox(height: 24),
         Text(
-          _items.isEmpty ? 'Nichts zu prüfen' : 'Zu prüfen (${_items.length})',
+          _items.isEmpty ? context.l10n.nothingToReview : context.l10n.toReviewCount(_items.length),
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
         if (_items.isEmpty)
           Text(
-            'Unsichere Zuordnungen erscheinen hier, nachdem ein Abgleich gelaufen ist.',
+            context.l10n.reviewEmptyHint,
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         for (final item in _items)
@@ -120,7 +121,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             onListen: (c) => widget.services.openUrl(AppServices.trackUrl(item.service, c.serviceTrackId)),
           ),
         const SizedBox(height: 24),
-        Text('Doppelte Songs', style: theme.textTheme.titleLarge),
+        Text(context.l10n.duplicateSongs, style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
         DuplicatesView(services: widget.services),
       ],
@@ -169,10 +170,10 @@ class _ServiceCard extends StatelessWidget {
             builder: (context, _) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Nach $label', style: theme.textTheme.titleMedium),
+                Text(context.l10n.toService(label), style: theme.textTheme.titleMedium),
                 if (total > 0)
                   Text(
-                    '$available von $total Songs dort verfügbar',
+                    context.l10n.availableThere(available, total),
                     style: theme.textTheme.bodySmall?.copyWith(fontFeatures: Hub.tabular),
                   ),
                 const SizedBox(height: 12),
@@ -181,14 +182,14 @@ class _ServiceCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   _Legend(stats: s, label: label, color: Hub.service(service)),
                 ] else
-                  Text('Noch keine Songs in der Bibliothek.', style: theme.textTheme.bodySmall),
+                  Text(context.l10n.noSongsInLibrary, style: theme.textTheme.bodySmall),
                 if (s != null && total > 0 && s.pending == 0) ...[
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       const Icon(Icons.check_circle_outline, size: 16, color: Hub.amber),
                       const SizedBox(width: 6),
-                      Flexible(child: Text('Alle Songs sind abgeglichen.', style: theme.textTheme.bodySmall)),
+                      Flexible(child: Text(context.l10n.allSongsMatched, style: theme.textTheme.bodySmall)),
                     ],
                   ),
                 ],
@@ -200,16 +201,16 @@ class _ServiceCard extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: connection.isConnected && (s?.pending ?? 0) > 0 ? onStart : null,
                       icon: const Icon(Icons.compare_arrows),
-                      label: Text('Mit $label abgleichen'),
+                      label: Text(context.l10n.matchWith(label)),
                     ),
                     OutlinedButton(
                       onPressed: (s?.pending ?? 0) > 0 ? onLocal : null,
-                      child: const Text('Nur lokal'),
+                      child: Text(context.l10n.localOnly),
                     ),
                     if ((s?.missing ?? 0) > 0)
                       TextButton(
                         onPressed: connection.isConnected ? onRetry : null,
-                        child: const Text('Nicht Gefundenes erneut suchen'),
+                        child: Text(context.l10n.searchMissingAgain),
                       ),
                   ],
                 ),
@@ -217,8 +218,7 @@ class _ServiceCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'Für die Suche in $label erst in den Einstellungen verbinden. '
-                      '„Nur lokal“ vergleicht mit bereits importierten $label-Songs.',
+                      context.l10n.connectToSearch(label),
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ),
@@ -291,11 +291,11 @@ class _Legend extends StatelessWidget {
       spacing: 14,
       runSpacing: 6,
       children: [
-        entry(color, 'Aus $label', s.direct),
-        entry(Hub.amber, s.confirmed > 0 ? 'Zugeordnet (${s.confirmed} bestätigt)' : 'Zugeordnet', s.auto + s.confirmed),
-        if (s.review > 0) entry(Hub.rose, 'Zu prüfen', s.review),
-        if (s.missing > 0) entry(Hub.outlineMuted, 'Gibt es dort nicht', s.missing),
-        if (s.pending > 0) entry(Hub.ink4, 'Noch offen', s.pending),
+        entry(color, context.l10n.fromService(label), s.direct),
+        entry(Hub.amber, s.confirmed > 0 ? context.l10n.matchedConfirmed(s.confirmed) : context.l10n.matched, s.auto + s.confirmed),
+        if (s.review > 0) entry(Hub.rose, context.l10n.toReview, s.review),
+        if (s.missing > 0) entry(Hub.outlineMuted, context.l10n.notAvailableThere, s.missing),
+        if (s.pending > 0) entry(Hub.ink4, context.l10n.stillOpen, s.pending),
       ],
     );
   }
@@ -327,7 +327,7 @@ class _ReviewCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('In deiner Bibliothek → gesucht in ${serviceLabel(item.service)}', style: muted),
+            Text(context.l10n.searchedIn(serviceLabel(item.service)), style: muted),
             const SizedBox(height: 4),
             Text(src.displayTitle, style: theme.textTheme.titleMedium),
             Text(
@@ -349,17 +349,17 @@ class _ReviewCard extends StatelessWidget {
                   spacing: 4,
                   children: [
                     IconButton(
-                      tooltip: 'In ${serviceLabel(item.service)} anhören',
+                      tooltip: context.l10n.listenIn(serviceLabel(item.service)),
                       icon: const Icon(Icons.open_in_new),
                       onPressed: () => onListen(c),
                     ),
-                    FilledButton.tonal(onPressed: () => onConfirm(c), child: const Text('Übernehmen')),
+                    FilledButton.tonal(onPressed: () => onConfirm(c), child: Text(context.l10n.accept)),
                   ],
                 ),
               ),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: onMissing, child: const Text('Gibt es dort nicht')),
+              child: TextButton(onPressed: onMissing, child: Text(context.l10n.notAvailableThere)),
             ),
           ],
         ),

@@ -5,6 +5,7 @@ import '../core/net/api_client.dart';
 import '../core/net/oauth.dart';
 import '../core/net/token_manager.dart';
 import '../core/secrets/secret_store.dart';
+import '../l10n/l10n.dart';
 
 /// Beschreibt einen per OAuth-PKCE angebundenen Dienst.
 class ServiceDefinition {
@@ -26,7 +27,8 @@ class ServiceDefinition {
   final bool Function(String clientId) isValidClientId;
 
   /// Fehlermeldung bei ungültiger Client-ID.
-  final String clientIdHint;
+  /// Hinweis zum Format der Client-ID, in der Oberflächensprache.
+  final String Function(AppLocalizations) clientIdHint;
 
   /// Liest den Anzeigenamen des angemeldeten Nutzers.
   final Future<String?> Function(ApiClient client) loadUserName;
@@ -71,7 +73,7 @@ class ServiceConnection extends ChangeNotifier {
   /// beendet eine bestehende Verbindung.
   Future<void> setClientId(String value) async {
     final id = value.trim();
-    if (!definition.isValidClientId(id)) throw ArgumentError(definition.clientIdHint);
+    if (!definition.isValidClientId(id)) throw ArgumentError(definition.clientIdHint(L10n.current));
     if (id == _clientId) return;
     if (_connected) await disconnect();
     _clientId = id;

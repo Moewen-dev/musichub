@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
@@ -13,11 +14,12 @@ import '../../services/lastfm/lastfm_api.dart';
 import '../../services/lastfm/lastfm_importer.dart';
 import '../../services/spotify/spotify_history_importer.dart';
 import '../theme.dart';
+import '../../l10n/l10n.dart';
 
 /// Datei wählen und Spotify-Hörhistorie importieren (ZIP oder JSON).
 Future<void> importSpotifyHistory(AppServices s) async {
-  final files = await openFiles(acceptedTypeGroups: const [
-    XTypeGroup(label: 'Spotify-Hörhistorie (ZIP oder JSON)', extensions: ['zip', 'json']),
+  final files = await openFiles(acceptedTypeGroups: [
+    XTypeGroup(label: L10n.current.spotifyHistoryFiles, extensions: const ['zip', 'json']),
   ]);
   if (files.isEmpty) return;
   s.jobs.enqueue(SpotifyHistoryImporter.jobType, {'paths': [for (final f in files) f.path]});
@@ -94,10 +96,10 @@ class _StatsScreenState extends State<StatsScreen> {
       };
 
   String get _rangeLabel => switch (_preset) {
-        _Preset.weeks4 => 'letzte 4 Wochen',
-        _Preset.months6 => 'letzte 6 Monate',
-        _Preset.months12 => 'letzte 12 Monate',
-        _Preset.all => 'gesamt',
+        _Preset.weeks4 => context.l10n.rangeLast4Weeks,
+        _Preset.months6 => context.l10n.rangeLast6Months,
+        _Preset.months12 => context.l10n.rangeLast12Months,
+        _Preset.all => context.l10n.rangeAllTime,
         _Preset.year => '$_year',
       };
 
@@ -139,20 +141,19 @@ class _StatsScreenState extends State<StatsScreen> {
     }
     final messenger = ScaffoldMessenger.of(context);
     if (ids.isEmpty) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Keiner dieser Songs ist in der Bibliothek – nichts zu speichern.'),
+      messenger.showSnackBar(SnackBar(
+        content: Text(context.l10n.noneInLibrary),
       ));
       return;
     }
-    final name = 'Top-Songs ($_rangeLabel)';
+    final name = context.l10n.topSongsPlaylistName(_rangeLabel);
     final editor = PlaylistEditor(_s.database);
     editor.addTracks(editor.create(name), ids);
     _s.changes.notify();
     final skipped = _top.length - ids.length;
     messenger.showSnackBar(SnackBar(
       content: Text(
-        'Playlist „$name“ mit ${ids.length} Songs angelegt'
-        '${skipped > 0 ? ' ($skipped ohne Bibliothekseintrag übersprungen)' : ''}.',
+        skipped > 0 ? context.l10n.playlistCreatedSkipped(name, ids.length, skipped) : context.l10n.playlistCreated(name, ids.length),
       ),
     ));
   }
@@ -163,10 +164,10 @@ class _StatsScreenState extends State<StatsScreen> {
     if (!_hasData) return _empty(theme);
     final summary = _summary!;
     final bucketLabel = switch (_bucket) {
-      TimeBucket.day => 'Tag',
-      TimeBucket.week => 'Woche',
-      TimeBucket.month => 'Monat',
-      TimeBucket.year => 'Jahr',
+      TimeBucket.day => context.l10n.bucketDay,
+      TimeBucket.week => context.l10n.bucketWeek,
+      TimeBucket.month => context.l10n.bucketMonth,
+      TimeBucket.year => context.l10n.bucketYear,
     };
     final hasLastfm = (_sources[HistoryStore.lastfm] ?? 0) > 0;
     final hasSpotify = (_sources[HistoryStore.spotify] ?? 0) > 0;
@@ -176,27 +177,27 @@ class _StatsScreenState extends State<StatsScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: isWideLayout(context) ? Text('Statistiken', style: theme.textTheme.headlineSmall) : const SizedBox()),
+            Expanded(child: isWideLayout(context) ? Text(context.l10n.navStats, style: theme.textTheme.headlineSmall) : const SizedBox()),
             PopupMenuButton<String>(
-              tooltip: 'Einstellungen',
+              tooltip: context.l10n.navSettings,
               icon: const Icon(Icons.tune),
               itemBuilder: (_) => [
                 for (final s in const [10, 30, 60])
                   CheckedPopupMenuItem(
                     value: 'min:$s',
                     checked: _stats.minPlayMs == s * 1000,
-                    child: Text('Spotify-Wiedergabe zählt ab $s s'),
+                    child: Text(context.l10n.minPlaySeconds(s)),
                   ),
                 if (hasLastfm && hasSpotify) ...[
                   const PopupMenuDivider(),
                   CheckedPopupMenuItem(
                     value: 'gaps',
                     checked: _stats.lastfmOnlyGaps,
-                    child: const Text('Last.fm nur für Tage ohne Spotify-Daten'),
+                    child: Text(context.l10n.lastfmOnlyGapDays),
                   ),
                 ],
                 const PopupMenuDivider(),
-                const PopupMenuItem(value: 'import', child: Text('Spotify-Hörhistorie importieren …')),
+                PopupMenuItem(value: 'import', child: Text(context.l10n.importSpotifyHistoryEllipsis)),
               ],
               onSelected: (v) {
                 if (v.startsWith('min:')) {
@@ -215,11 +216,11 @@ class _StatsScreenState extends State<StatsScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final (p, label) in const [
-              (_Preset.weeks4, '4 Wochen'),
-              (_Preset.months6, '6 Monate'),
-              (_Preset.months12, '12 Monate'),
-              (_Preset.all, 'Gesamt'),
+            for (final (p, label) in [
+              (_Preset.weeks4, context.l10n.preset4Weeks),
+              (_Preset.months6, context.l10n.preset6Months),
+              (_Preset.months12, context.l10n.preset12Months),
+              (_Preset.all, context.l10n.presetAll),
             ])
               ChoiceChip(label: Text(label), selected: _preset == p, onSelected: (_) => _select(p)),
             for (final y in _years)
@@ -235,10 +236,10 @@ class _StatsScreenState extends State<StatsScreen> {
           spacing: 12,
           runSpacing: 12,
           children: [
-            _StatTile(label: 'Wiedergaben', value: formatCount(summary.plays)),
-            _StatTile(label: 'Hörzeit', value: formatHours(summary.listenedMs)),
-            _StatTile(label: 'Songs', value: formatCount(summary.songs)),
-            _StatTile(label: 'Künstler', value: formatCount(summary.artists)),
+            _StatTile(label: context.l10n.statPlays, value: formatCount(summary.plays)),
+            _StatTile(label: context.l10n.statListeningTime, value: formatHours(summary.listenedMs)),
+            _StatTile(label: context.l10n.statSongs, value: formatCount(summary.songs)),
+            _StatTile(label: context.l10n.statArtists, value: formatCount(summary.artists)),
           ],
         ),
         const SizedBox(height: 16),
@@ -248,7 +249,7 @@ class _StatsScreenState extends State<StatsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Hörzeit je $bucketLabel', style: theme.textTheme.titleSmall),
+                Text(context.l10n.listeningTimePer(bucketLabel), style: theme.textTheme.titleSmall),
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 200,
@@ -264,10 +265,10 @@ class _StatsScreenState extends State<StatsScreen> {
             Expanded(
               child: SegmentedButton<int>(
                 showSelectedIcon: isWideLayout(context),
-                segments: const [
-                  ButtonSegment(value: 0, label: Text('Songs')),
-                  ButtonSegment(value: 1, label: Text('Künstler')),
-                  ButtonSegment(value: 2, label: Text('Alben')),
+                segments: [
+                  ButtonSegment(value: 0, label: Text(context.l10n.statSongs)),
+                  ButtonSegment(value: 1, label: Text(context.l10n.statArtists)),
+                  ButtonSegment(value: 2, label: Text(context.l10n.statAlbums)),
                 ],
                 selected: {_tab},
                 onSelectionChanged: (s) {
@@ -282,11 +283,11 @@ class _StatsScreenState extends State<StatsScreen> {
                 OutlinedButton.icon(
                   onPressed: _top.isEmpty ? null : _saveAsPlaylist,
                   icon: const Icon(Icons.playlist_add),
-                  label: const Text('Als Playlist speichern'),
+                  label: Text(context.l10n.saveAsPlaylist),
                 )
               else
                 IconButton.outlined(
-                  tooltip: 'Als Playlist speichern',
+                  tooltip: context.l10n.saveAsPlaylist,
                   onPressed: _top.isEmpty ? null : _saveAsPlaylist,
                   icon: const Icon(Icons.playlist_add),
                 ),
@@ -296,9 +297,9 @@ class _StatsScreenState extends State<StatsScreen> {
         const SizedBox(height: 8),
         Card(
           child: _top.isEmpty
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: Text('Keine Wiedergaben in diesem Zeitraum.')),
+                  child: Center(child: Text(context.l10n.noPlaysInRange)),
                 )
               : Column(
                   children: [
@@ -328,7 +329,7 @@ class _StatsScreenState extends State<StatsScreen> {
             child: TextButton.icon(
               onPressed: () => _s.openUrl(LastfmConfig.website),
               icon: const Icon(Icons.open_in_new, size: 16),
-              label: const Text('Daten von Last.fm'),
+              label: Text(context.l10n.dataFromLastfm),
             ),
           ),
         ],
@@ -347,11 +348,10 @@ class _StatsScreenState extends State<StatsScreen> {
             children: [
               Icon(Icons.insights, size: 48, color: theme.colorScheme.primary),
               const SizedBox(height: 16),
-              Text('Noch keine Hörhistorie', style: theme.textTheme.titleLarge),
+              Text(context.l10n.noHistoryYet, style: theme.textTheme.titleLarge),
               const SizedBox(height: 8),
-              const Text(
-                'Importiere deine Spotify-Hörhistorie (Datenexport „Erweiterte Streaming-Historie“, '
-                'ZIP oder die JSON-Dateien) oder verbinde Last.fm für die Tidal-Historie.',
+              Text(
+                context.l10n.noHistoryHint,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -363,13 +363,13 @@ class _StatsScreenState extends State<StatsScreen> {
                   FilledButton.icon(
                     onPressed: () => importSpotifyHistory(_s),
                     icon: const Icon(Icons.upload_file),
-                    label: const Text('Spotify-Hörhistorie importieren'),
+                    label: Text(context.l10n.importSpotifyHistory),
                   ),
                   if (widget.onOpenSettings != null)
                     OutlinedButton.icon(
                       onPressed: widget.onOpenSettings,
                       icon: const Icon(Icons.settings),
-                      label: const Text('Last.fm einrichten'),
+                      label: Text(context.l10n.setUpLastfm),
                     ),
                 ],
               ),
@@ -381,35 +381,30 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 }
 
-String formatCount(int n) {
-  final s = '$n';
-  final b = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
-    b.write(s[i]);
-  }
-  return b.toString();
-}
+// Zahlen und Daten im Format der Oberflächensprache (1.234 / 1,234; 3,0 / 3.0).
+String get _locale => L10n.current.localeName;
+
+String formatCount(int n) => NumberFormat.decimalPattern(_locale).format(n);
+
+String _oneDecimal(double v) => NumberFormat('0.0', _locale).format(v);
 
 String formatHours(int ms) {
   final minutes = ms ~/ 60000;
   if (minutes < 60) return '$minutes min';
   final hours = minutes / 60;
-  return hours < 10 ? '${hours.toStringAsFixed(1).replaceAll('.', ',')} h' : '${formatCount(hours.round())} h';
+  return hours < 10 ? '${_oneDecimal(hours)} h' : '${formatCount(hours.round())} h';
 }
 
-const _months = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-
 String bucketLabel(DateTime d, TimeBucket bucket) => switch (bucket) {
-      TimeBucket.day => '${d.day}.${d.month}.',
-      TimeBucket.week => 'Woche ab ${d.day}.${d.month}.${d.year}',
-      TimeBucket.month => '${_months[d.month - 1]} ${d.year}',
+      TimeBucket.day => DateFormat.Md(_locale).format(d),
+      TimeBucket.week => L10n.current.weekFrom(DateFormat.yMd(_locale).format(d)),
+      TimeBucket.month => DateFormat.yMMM(_locale).format(d),
       TimeBucket.year => '${d.year}',
     };
 
 String _axisLabel(DateTime d, TimeBucket bucket) => switch (bucket) {
-      TimeBucket.day || TimeBucket.week => '${d.day}.${d.month}.',
-      TimeBucket.month => d.month == 1 ? '${d.year}' : _months[d.month - 1],
+      TimeBucket.day || TimeBucket.week => DateFormat.Md(_locale).format(d),
+      TimeBucket.month => d.month == 1 ? '${d.year}' : DateFormat.MMM(_locale).format(d),
       TimeBucket.year => '${d.year}',
     };
 
@@ -459,7 +454,7 @@ class _ListeningChartState extends State<ListeningChart> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final points = widget.points;
-    if (points.isEmpty) return const Center(child: Text('Keine Daten'));
+    if (points.isEmpty) return Center(child: Text(context.l10n.noData));
     final hover = _hover != null && _hover! < points.length ? points[_hover!] : null;
 
     return LayoutBuilder(builder: (context, c) {
@@ -501,7 +496,7 @@ class _ListeningChartState extends State<ListeningChart> {
                           children: [
                             Text(bucketLabel(hover.start, widget.bucket),
                                 style: const TextStyle(fontWeight: FontWeight.w600)),
-                            Text('${formatHours(hover.listenedMs)} · ${formatCount(hover.plays)} Wiedergaben'),
+                            Text('${formatHours(hover.listenedMs)} · ${context.l10n.playsCount(formatCount(hover.plays))}'),
                           ],
                         ),
                       ),
@@ -589,7 +584,7 @@ class _ChartPainter extends CustomPainter {
       final y = baseY - plotH * f;
       canvas.drawLine(Offset(left, y), Offset(size.width, y), gridPaint);
       final v = maxH * f;
-      label(v == v.roundToDouble() ? '${v.round()} h' : '${v.toStringAsFixed(1).replaceAll('.', ',')} h',
+      label(v == v.roundToDouble() ? '${v.round()} h' : '${_oneDecimal(v)} h',
           Offset(left - 6, y), alignRight: true);
     }
 

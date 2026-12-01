@@ -6,6 +6,7 @@ import '../../app/friendly_errors.dart';
 import '../../app/service_connection.dart';
 import '../../core/library/library_query.dart';
 import '../widgets/service_logo.dart';
+import '../../l10n/l10n.dart';
 
 /// Zusätzliche Aktion, die unabhängig von der Anmeldung verfügbar ist
 /// (z. B. Datenexport importieren).
@@ -76,10 +77,11 @@ class _ServiceSettingsState extends State<ServiceSettings> {
   }
 
   Future<void> _saveClientId() async {
+    final l = context.l10n;
     try {
       await _c.setClientId(_clientId.text);
       setState(() => _clientIdError = null);
-      _snack('Client-ID gespeichert');
+      _snack(l.clientIdSaved);
     } on ArgumentError catch (e) {
       setState(() => _clientIdError = e.message as String?);
     }
@@ -100,10 +102,10 @@ class _ServiceSettingsState extends State<ServiceSettings> {
               title: Text(_label),
               subtitle: Text(
                 _c.isConnected
-                    ? 'Verbunden${_c.userName == null ? '' : ' als ${_c.userName}'} · $liked Lieblingssongs in der Bibliothek'
+                    ? '${_c.userName == null ? context.l10n.connected : context.l10n.connectedAs(_c.userName!)} · ${context.l10n.likedInLibrary(liked)}'
                     : _c.hasClientId
-                        ? 'Nicht verbunden'
-                        : 'Noch nicht eingerichtet',
+                        ? context.l10n.notConnected
+                        : context.l10n.notSetUp,
               ),
             ),
             if (!_c.isConnected)
@@ -112,23 +114,24 @@ class _ServiceSettingsState extends State<ServiceSettings> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Einrichtung (einmalig)', style: theme.textTheme.titleSmall),
+                    Text(context.l10n.setupOnce, style: theme.textTheme.titleSmall),
                     const SizedBox(height: 4),
-                    Text('1. ${widget.setupSteps}\n2. Diese Redirect-URI eintragen:'),
+                    Text('1. ${widget.setupSteps}\n2. ${context.l10n.enterRedirectUri}'),
                     Row(
                       children: [
                         Expanded(child: SelectableText(widget.redirectUri.toString())),
                         IconButton(
-                          tooltip: 'Kopieren',
+                          tooltip: context.l10n.copy,
                           icon: const Icon(Icons.copy, size: 18),
                           onPressed: () async {
+                            final copied = context.l10n.redirectUriCopied;
                             await Clipboard.setData(ClipboardData(text: widget.redirectUri.toString()));
-                            _snack('Redirect-URI kopiert');
+                            _snack(copied);
                           },
                         ),
                       ],
                     ),
-                    const Text('3. Die Client-ID der App hier einfügen:'),
+                    Text('3. ${context.l10n.pasteClientId}'),
                     const SizedBox(height: 8),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,7 +140,7 @@ class _ServiceSettingsState extends State<ServiceSettings> {
                           child: TextField(
                             controller: _clientId,
                             decoration: InputDecoration(
-                              labelText: '$_label-Client-ID',
+                              labelText: context.l10n.clientIdLabel(_label),
                               border: const OutlineInputBorder(),
                               isDense: true,
                               errorText: _clientIdError,
@@ -146,14 +149,14 @@ class _ServiceSettingsState extends State<ServiceSettings> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        OutlinedButton(onPressed: _saveClientId, child: const Text('Speichern')),
+                        OutlinedButton(onPressed: _saveClientId, child: Text(context.l10n.save)),
                       ],
                     ),
                     const SizedBox(height: 4),
                     TextButton.icon(
                       onPressed: () => AppServices.openInBrowser(widget.dashboardUrl),
                       icon: const Icon(Icons.open_in_new, size: 16),
-                      label: Text('$_label-Entwicklerportal öffnen'),
+                      label: Text(context.l10n.openDeveloperPortal(_label)),
                     ),
                     if (widget.note != null) Text(widget.note!, style: const TextStyle(fontSize: 12)),
                   ],
@@ -169,20 +172,20 @@ class _ServiceSettingsState extends State<ServiceSettings> {
                     FilledButton.icon(
                       onPressed: _busy || !_c.hasClientId
                           ? null
-                          : () => _run(_c.connect, errorPrefix: 'Anmeldung fehlgeschlagen'),
+                          : () => _run(_c.connect, errorPrefix: context.l10n.loginFailed),
                       icon: const Icon(Icons.login),
-                      label: Text('Mit $_label verbinden'),
+                      label: Text(context.l10n.connectWith(_label)),
                     ),
                   if (_c.isConnected) ...[
                     FilledButton.icon(
                       onPressed: () => widget.services.jobs.enqueue(widget.importJobType),
                       icon: const Icon(Icons.download),
-                      label: Text('$_label-Bibliothek importieren'),
+                      label: Text(context.l10n.importLibrary(_label)),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _busy ? null : () => _run(_c.disconnect, errorPrefix: 'Trennen fehlgeschlagen'),
+                      onPressed: _busy ? null : () => _run(_c.disconnect, errorPrefix: context.l10n.disconnectFailed),
                       icon: const Icon(Icons.logout),
-                      label: const Text('Trennen'),
+                      label: Text(context.l10n.disconnect),
                     ),
                   ],
                   for (final a in widget.extraActions)

@@ -1,6 +1,7 @@
 import '../db/app_database.dart';
 import '../db/synced_writer.dart';
 import '../db/undo.dart';
+import '../../l10n/l10n.dart';
 
 class TagRow {
   const TagRow(this.id, this.name, this.color, this.trackCount);
@@ -59,18 +60,18 @@ class TagEditor {
     );
     if (existing.isNotEmpty) return existing.first['id'] as String;
     final count = db.raw.select('SELECT count(*) AS n FROM tag').first['n'] as int;
-    return undo.record('Tag „$clean“ angelegt',
+    return undo.record(L10n.current.undoTagCreated(clean),
         () => _synced.insert('tag', {'name': clean, 'color': palette[count % palette.length]}));
   }
 
   void rename(String tagId, String name) {
     final clean = _name(name);
-    undo.record('Tag umbenannt', () => _synced.update('tag', tagId, {'name': clean}));
+    undo.record(L10n.current.undoTagRenamed, () => _synced.update('tag', tagId, {'name': clean}));
   }
 
   /// Löscht den Tag und entfernt ihn von allen Songs.
   void delete(String tagId) {
-    undo.record('Tag gelöscht', () {
+    undo.record(L10n.current.undoTagDeleted, () {
       final now = _synced.nowMs;
       for (final r in db.raw.select('SELECT id FROM track_tag WHERE tag_id = ? AND deleted_at IS NULL', [tagId])) {
         _synced.update('track_tag', r['id'] as String, {'deleted_at': now});
@@ -83,7 +84,7 @@ class TagEditor {
   /// Gibt die Zahl der neu getaggten Songs zurück.
   int tag(String tagId, Iterable<String> trackIds) {
     final ids = trackIds.toSet();
-    return undo.record(ids.length == 1 ? 'Tag vergeben' : 'Tag an ${ids.length} Songs vergeben', () {
+    return undo.record(L10n.current.undoTagAssigned(ids.length), () {
       var added = 0;
       for (final trackId in ids) {
         final rows = db.raw.select('SELECT id, deleted_at FROM track_tag WHERE track_id = ? AND tag_id = ?', [trackId, tagId]);
@@ -101,7 +102,7 @@ class TagEditor {
 
   void untag(String tagId, Iterable<String> trackIds) {
     final ids = trackIds.toSet();
-    undo.record(ids.length == 1 ? 'Tag entfernt' : 'Tag von ${ids.length} Songs entfernt', () {
+    undo.record(L10n.current.undoTagRemoved(ids.length), () {
       final now = _synced.nowMs;
       for (final trackId in ids) {
         for (final r in db.raw.select(

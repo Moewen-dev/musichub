@@ -1,0 +1,1507 @@
+{
+  "@@locale": "de",
+  "appTitle": "MusicHub",
+  "navLibrary": "Bibliothek",
+  "navPlaylists": "Playlists",
+  "navReview": "Prüfliste",
+  "navSync": "Sync",
+  "navStats": "Statistiken",
+  "navSettings": "Einstellungen",
+  "updateAvailable": "MusicHub {version} ist verfügbar.",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateLater": "Später",
+  "updateDownload": "Herunterladen",
+  "jobSpotifyImport": "Spotify-Import",
+  "jobSpotifyExportImport": "Import Spotify-Datenexport",
+  "jobSpotifyHistoryImport": "Import Spotify-Hörhistorie",
+  "jobTidalImport": "Tidal-Import",
+  "jobLastfmImport": "Last.fm-Import",
+  "jobLastfmDurations": "Songlängen von Last.fm",
+  "jobMatchRun": "Abgleich",
+  "jobDone": "{label} abgeschlossen",
+  "@jobDone": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "jobCancelled": "{label} abgebrochen",
+  "@jobCancelled": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "jobFailed": "{label} fehlgeschlagen: {error}",
+  "@jobFailed": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownError": "unbekannter Fehler",
+  "cancel": "Abbrechen",
+  "undo": "Rückgängig",
+  "nothingToUndo": "Nichts rückgängig zu machen",
+  "undoneAction": "Rückgängig: {action}",
+  "@undoneAction": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "splitWhichVersion": "Welche Fassung soll ein eigener Song werden?",
+  "splitDone": "„{title}“ ist jetzt ein eigener Song",
+  "@splitDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "save": "Speichern",
+  "nameLabel": "Name",
+  "addToPlaylistTitle": "{count, plural, =1{Zu Playlist hinzufügen} other{{count} Songs zu Playlist hinzufügen}}",
+  "@addToPlaylistTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPlaylistEllipsis": "Neue Playlist …",
+  "songCount": "{count, plural, =1{1 Song} other{{count} Songs}}",
+  "@songCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPlaylist": "Neue Playlist",
+  "create": "Anlegen",
+  "addedToPlaylist": "Zu „{name}“ hinzugefügt",
+  "@addedToPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actions": "Aktionen",
+  "addToPlaylistEllipsis": "Zu Playlist hinzufügen …",
+  "tagsEllipsis": "Tags …",
+  "listenIn": "In {service} anhören",
+  "@listenIn": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "splitEllipsis": "Aufteilen …",
+  "removeFromPlaylist": "Aus Playlist entfernen",
+  "tagsChanged": "{count, plural, =1{Tags geändert} other{Tags von {count} Songs geändert}}",
+  "@tagsChanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagsUpdated": "Tags aktualisiert",
+  "tagsDialogTitle": "{count, plural, =1{Tags} other{Tags für {count} Songs}}",
+  "@tagsDialogTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newTag": "Neuer Tag",
+  "createTag": "Tag anlegen",
+  "noTagsYet": "Noch keine Tags.",
+  "done": "Fertig",
+  "manageTags": "Tags verwalten",
+  "noTagsYetHint": "Noch keine Tags. Vergib sie über das Menü ⋮ an einem Song.",
+  "rename": "Umbenennen",
+  "renameTag": "Tag umbenennen",
+  "delete": "Löschen",
+  "deleteTagTitle": "Tag „{name}“ löschen?",
+  "@deleteTagTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTagText": "Der Tag wird von allen Songs entfernt. Die Songs bleiben erhalten.",
+  "close": "Schließen",
+  "mergedSong": "„{title}“ zusammengeführt",
+  "@mergedSong": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "songFallback": "Song",
+  "markedNoDuplicates": "Als „keine Duplikate“ markiert",
+  "searchingDuplicates": "Suche doppelte Songs …",
+  "noDuplicatesFound": "Keine doppelten Songs gefunden.",
+  "duplicateHeader": "{percent} % · {reason} · Welcher Song bleibt?",
+  "@duplicateHeader": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "notDuplicates": "Keine Duplikate",
+  "merge": "Zusammenführen",
+  "playlistCount": "{count, plural, =1{1 Playlist} other{{count} Playlists}}",
+  "@playlistCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originSpotify": "aus Spotify",
+  "originSpotifyExport": "aus Spotify-Datenexport",
+  "originTidal": "aus Tidal",
+  "originOwn": "Eigene",
+  "renamePlaylist": "Playlist umbenennen",
+  "deleteNamedTitle": "„{name}“ löschen?",
+  "@deleteNamedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePlaylistText": "Die Playlist wird gelöscht. Die Songs bleiben in deiner Bibliothek.",
+  "deletedNamed": "„{name}“ gelöscht",
+  "@deletedNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyAsOwnPlaylist": "Als eigene Playlist kopieren",
+  "copy": "Kopieren",
+  "moveToFolderTitle": "„{name}“ verschieben nach",
+  "@moveToFolderTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newFolderEllipsis": "Neuer Ordner …",
+  "noFolder": "Kein Ordner (oberste Ebene)",
+  "newFolder": "Neuer Ordner",
+  "renameFolder": "Ordner umbenennen",
+  "deleteFolderTitle": "Ordner „{name}“ löschen?",
+  "@deleteFolderTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFolderText": "Die Playlists darin bleiben erhalten und stehen danach wieder auf oberster Ebene.",
+  "folderDeleted": "Ordner „{name}“ gelöscht",
+  "@folderDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderActions": "Ordner-Aktionen",
+  "byOwner": "von {owner}",
+  "@byOwner": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistNotReadable": "Inhalte per API nicht lesbar – in Spotify in eine eigene Playlist kopieren",
+  "playlistActions": "Playlist-Aktionen",
+  "moveToFolderEllipsis": "In Ordner verschieben …",
+  "removedNamed": "„{name}“ entfernt",
+  "@removedNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importedPlaylistHint": "Importierte Playlist: wird bei jedem Import aus dem Dienst übernommen. Zum Bearbeiten eine eigene Kopie anlegen.",
+  "playlistEmptyHint": "Noch leer. Füge Songs in der Bibliothek über das Menü ⋮ → „Zu Playlist hinzufügen“ hinzu.",
+  "noPlaylistsYet": "Noch keine Playlists. Lege eine an oder importiere sie über die Einstellungen.",
+  "sortArtist": "Künstler",
+  "sortTitle": "Titel",
+  "sortAlbum": "Album",
+  "sortDuration": "Dauer",
+  "sortAdded": "Hinzugefügt",
+  "filterByTag": "Nach Tag filtern",
+  "allSongs": "Alle Songs",
+  "manageTagsEllipsis": "Tags verwalten …",
+  "tags": "Tags",
+  "selectAll": "Alle auswählen",
+  "selectAllMatches": "Alle Treffer auswählen",
+  "selectedCount": "{count} ausgewählt",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addToPlaylist": "Zu Playlist hinzufügen",
+  "clearSelection": "Auswahl aufheben",
+  "libraryEmptyTitle": "Deine Bibliothek ist noch leer",
+  "libraryEmptyHint": "Verbinde Spotify oder importiere deinen Spotify-Datenexport.",
+  "toSettings": "Zu den Einstellungen",
+  "librarySearchHint": "Titel, Künstler oder Album suchen",
+  "clearSearch": "Suche leeren",
+  "sortBy": "Sortieren: {field}",
+  "@sortBy": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "ascending": "Aufsteigend",
+  "descending": "Absteigend",
+  "songsOfTotal": "{count} von {total} Songs",
+  "@songsOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "matchAccepted": "Zuordnung übernommen",
+  "markedMissing": "Als „gibt es dort nicht“ markiert",
+  "matchingTitle": "Abgleich",
+  "nothingToReview": "Nichts zu prüfen",
+  "toReviewCount": "Zu prüfen ({count})",
+  "@toReviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewEmptyHint": "Unsichere Zuordnungen erscheinen hier, nachdem ein Abgleich gelaufen ist.",
+  "duplicateSongs": "Doppelte Songs",
+  "toService": "Nach {service}",
+  "@toService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "availableThere": "{available} von {total} Songs dort verfügbar",
+  "@availableThere": {
+    "placeholders": {
+      "available": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noSongsInLibrary": "Noch keine Songs in der Bibliothek.",
+  "allSongsMatched": "Alle Songs sind abgeglichen.",
+  "matchWith": "Mit {service} abgleichen",
+  "@matchWith": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "localOnly": "Nur lokal",
+  "searchMissingAgain": "Nicht Gefundenes erneut suchen",
+  "connectToSearch": "Für die Suche in {service} erst in den Einstellungen verbinden. „Nur lokal“ vergleicht mit bereits importierten {service}-Songs.",
+  "@connectToSearch": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "fromService": "Aus {service}",
+  "@fromService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "matchedConfirmed": "Zugeordnet ({count} bestätigt)",
+  "@matchedConfirmed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "matched": "Zugeordnet",
+  "toReview": "Zu prüfen",
+  "notAvailableThere": "Gibt es dort nicht",
+  "stillOpen": "Noch offen",
+  "searchedIn": "In deiner Bibliothek → gesucht in {service}",
+  "@searchedIn": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "accept": "Übernehmen",
+  "syncLog": "Protokoll",
+  "syncIntro": "Deine Playlists in anderen Diensten aktuell halten.",
+  "favoriteSongs": "Lieblingssongs",
+  "transferFavorites": "Lieblingssongs nach {service} übertragen",
+  "@transferFavorites": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "lastAttemptFailed": "Letzter Versuch fehlgeschlagen",
+  "neverTransferred": "Noch nie übertragen",
+  "lastSynced": "Zuletzt {when}",
+  "@lastSynced": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "appendOnly": "nur hinzufügen",
+  "syncTo": "Nach {service} synchronisieren",
+  "@syncTo": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "synchronize": "Synchronisieren",
+  "noSyncTargetsTitle": "Noch keine Playlist wird übertragen",
+  "noSyncTargetsHint": "Öffne eine Playlist und wähle „In Dienst übertragen …“. Sie erscheint dann hier.",
+  "toPlaylists": "Zu den Playlists",
+  "notTransferredAnywhere": "Wird in keinen Dienst übertragen",
+  "transferToServiceEllipsis": "In Dienst übertragen …",
+  "neverTransferredLower": "noch nie übertragen",
+  "lastSyncedLower": "zuletzt {when}",
+  "@lastSyncedLower": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncTarget": "Sync-Ziel",
+  "appendOnlyLong": "Nur hinzufügen, nie entfernen",
+  "removeSyncTarget": "Sync-Ziel entfernen",
+  "removeSyncTargetTitle": "Sync-Ziel entfernen?",
+  "removeSyncTargetText": "Die Playlist in {service} bleibt bestehen, wird aber nicht mehr aktualisiert.",
+  "@removeSyncTargetText": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Entfernen",
+  "transferToService": "In Dienst übertragen",
+  "serviceNotConnected": "{service} ist nicht verbunden (Einstellungen).",
+  "@serviceNotConnected": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "createPlaylistIn": "Neue Playlist in {service} anlegen",
+  "@createPlaylistIn": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "linkWith": "Mit „{name}“ verknüpfen",
+  "@linkWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "overwrittenOnFirstSync": "{count, plural, =1{1 Song} other{{count} Songs}} · wird beim ersten Sync überschrieben",
+  "@overwrittenOnFirstSync": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "continueToPreview": "Weiter zur Vorschau",
+  "loadingStateIn": "Lade Stand in {service} …",
+  "@loadingStateIn": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "starting": "Starte …",
+  "syncToTitle": "Sync nach {service}",
+  "@syncToTitle": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "errorWith": "Fehler: {error}",
+  "@errorWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reload": "Neu laden",
+  "syncResult": "Fertig: {added} hinzugefügt, {removed} entfernt, {moved} verschoben.",
+  "@syncResult": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      },
+      "moved": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultAdopted": "Fertig: {added} hinzugefügt, {removed} entfernt, {moved} verschoben, {adopted} Änderung(en) aus {service} übernommen.",
+  "@syncResultAdopted": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      },
+      "moved": {
+        "type": "int"
+      },
+      "adopted": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNotVerified": "Der Stand im Dienst weicht noch ab. Beim nächsten Sync wird neu verglichen.",
+  "andMore": "… und {count} weitere",
+  "@andMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistWillBeCreated": "Die Playlist wird in {service} neu angelegt.",
+  "@playlistWillBeCreated": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "allInSync": "Alles synchron – nichts zu tun.",
+  "diffAdd": "{count} hinzufügen",
+  "@diffAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diffRemove": "{count} entfernen",
+  "@diffRemove": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diffMove": "{count} umsortieren",
+  "@diffMove": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diffExternal": "{count} Änderung(en) direkt in {service}",
+  "@diffExternal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "importedChangesOverwritten": "Importierte Playlist: Änderungen in {service} werden überschrieben.",
+  "@importedChangesOverwritten": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "addedLower": "hinzugefügt",
+  "removedLower": "entfernt",
+  "discard": "Verwerfen",
+  "notAvailableIn": "{count} nicht in {service} verfügbar",
+  "@notAvailableIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "notAvailableHint": "Nicht zugeordnet oder dort nicht abspielbar. Zuordnen lässt sich in der Prüfliste.",
+  "allowAdoptExisting": "Die vorhandene Playlist in {service} darf an diese angepasst werden.",
+  "@allowAdoptExisting": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "backupBeforeSync": "Vorher wird automatisch ein Backup angelegt.",
+  "syncLogTitle": "Sync-Protokoll",
+  "noSyncRuns": "Noch keine Sync-Vorgänge.",
+  "allSongsTransferred": "Alle Songs übertragen.",
+  "notTransferred": "Nicht übertragen:",
+  "favoritesTo": "Lieblingssongs nach {service}",
+  "@favoritesTo": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "favoritesSaved": "{count} Lieblingssong(s) in {service} gespeichert.",
+  "@favoritesSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "favoritesAllSaved": "Alle zugeordneten Lieblingssongs sind schon in {service} gespeichert.",
+  "@favoritesAllSaved": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "favoritesToAdd": "{count} Lieblingssong(s) aus anderen Diensten werden in {service} gespeichert, älteste zuerst. Entfernt wird nichts.",
+  "@favoritesToAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "favoritesUnresolved": "{count} Song(s) sind {service} noch nicht zugeordnet (erst abgleichen).",
+  "@favoritesUnresolved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "transfer": "Übertragen",
+  "clientIdSaved": "Client-ID gespeichert",
+  "connected": "Verbunden",
+  "connectedAs": "Verbunden als {user}",
+  "@connectedAs": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "likedInLibrary": "{count} Lieblingssongs in der Bibliothek",
+  "@likedInLibrary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notConnected": "Nicht verbunden",
+  "notSetUp": "Noch nicht eingerichtet",
+  "setupOnce": "Einrichtung (einmalig)",
+  "enterRedirectUri": "Diese Redirect-URI eintragen:",
+  "redirectUriCopied": "Redirect-URI kopiert",
+  "pasteClientId": "Die Client-ID der App hier einfügen:",
+  "clientIdLabel": "{service}-Client-ID",
+  "@clientIdLabel": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "openDeveloperPortal": "{service}-Entwicklerportal öffnen",
+  "@openDeveloperPortal": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "loginFailed": "Anmeldung fehlgeschlagen",
+  "connectWith": "Mit {service} verbinden",
+  "@connectWith": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "importLibrary": "{service}-Bibliothek importieren",
+  "@importLibrary": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectFailed": "Trennen fehlgeschlagen",
+  "disconnect": "Trennen",
+  "passwordTooShort": "Bitte mindestens 8 Zeichen.",
+  "passwordsDiffer": "Die beiden Passwörter sind verschieden.",
+  "passwordWrong": "Das Passwort ist falsch.",
+  "somethingFailed": "Das hat nicht geklappt: {error}",
+  "@somethingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "forgotPassword": "Passwort vergessen?",
+  "forgotPasswordText": "Dann lassen sich die gespeicherten Anmeldungen nicht mehr öffnen. Du kannst ein neues Passwort festlegen und dich bei Spotify, Tidal und Last.fm neu anmelden. Deine Musikbibliothek bleibt erhalten.",
+  "resetSignIns": "Anmeldungen zurücksetzen",
+  "unlockTitle": "MusicHub entsperren",
+  "noKeyringTitle": "Kein Schlüsselspeicher gefunden",
+  "unlockText": "Deine Anmeldungen bei Spotify, Tidal und Last.fm sind mit einem Passwort geschützt.",
+  "noKeyringText": "MusicHub speichert Anmeldungen normalerweise im Schlüsselspeicher des Systems (GNOME Keyring oder KWallet). Der läuft hier nicht. Du kannst die Anmeldungen stattdessen mit einem Passwort verschlüsseln; das fragt MusicHub dann bei jedem Start ab.",
+  "password": "Passwort",
+  "repeatPassword": "Passwort wiederholen",
+  "unlock": "Entsperren",
+  "setPassword": "Passwort festlegen",
+  "continueWithoutSaving": "Ohne Speichern weiter (Anmeldungen gelten bis zum Beenden)",
+  "keyringTip": "Tipp: Mit installiertem gnome-keyring (oder KWallet) braucht MusicHub kein eigenes Passwort.",
+  "lastfmEnterUser": "Bitte deinen Last.fm-Nutzernamen eingeben.",
+  "lastfmKeyFormat": "Ein Last.fm-API-Key besteht aus 32 Zeichen (0–9, a–f).",
+  "lastfmConnected": "Last.fm verbunden: {user} ({count} Scrobbles)",
+  "@lastfmConnected": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastfmDeleteTitle": "Last.fm-Daten löschen?",
+  "lastfmDeleteText": "Alle aus Last.fm importierten Scrobbles werden aus den Statistiken entfernt. Ein erneuter Import holt sie wieder.",
+  "scrobblesDeleted": "{count} Scrobbles gelöscht",
+  "@scrobblesDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "connectedAsLower": "verbunden als {user}",
+  "@connectedAsLower": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "notSetUpLower": "nicht eingerichtet",
+  "lastfmIntro": "Für die Tidal-Hörhistorie: Tidal scrobbelt zu Last.fm (in der Tidal-App unter Einstellungen → Last.fm verbinden). Die App liest die Scrobbles mit deinem eigenen API-Key.",
+  "lastfmKeyHowto": "API-Key anlegen: auf last.fm/api/account/create ein Formular ausfüllen (Name z. B. „MusicHub privat“, Callback leer lassen). Angezeigt wird der „API key“.",
+  "createApiKey": "API-Key anlegen",
+  "lastfmUser": "Last.fm-Nutzername",
+  "apiKey": "API-Key",
+  "connect": "Verbinden",
+  "nothingImported": "Noch nichts importiert.",
+  "scrobblesImported": "{count} Scrobbles importiert, neuester vom {date}.",
+  "@scrobblesImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "importHistory": "Hörhistorie importieren",
+  "fetchNewScrobbles": "Neue Scrobbles holen",
+  "lastfmDeleteData": "Last.fm-Daten löschen",
+  "spotifyExportZip": "Spotify-Datenexport (ZIP)",
+  "backupCreated": "Backup erstellt: {file}",
+  "@backupCreated": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailed": "Backup fehlgeschlagen: {error}",
+  "@backupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "upToDate": "MusicHub ist aktuell (Version {version}).",
+  "@upToDate": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "versionAvailable": "Version {version} ist verfügbar",
+  "@versionAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "youHaveVersion": "Du hast Version {version}.",
+  "@youHaveVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "textFile": "Textdatei",
+  "errorReportSaved": "Fehlerbericht gespeichert. Du kannst die Datei jetzt weitergeben.",
+  "errorReportFailed": "Fehlerbericht konnte nicht gespeichert werden: {error}",
+  "@errorReportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "secretsSystem": "Schlüsselspeicher des Systems",
+  "secretsPassword": "mit deinem Passwort verschlüsselt",
+  "secretsSession": "nur bis zum Beenden (nicht gespeichert)",
+  "secretsLocked": "gesperrt",
+  "servicesSection": "Dienste",
+  "tidalSetupSteps": "Im Tidal-Developer-Portal eine App anlegen und die Scopes „user.read, collection.read/write, playlists.read/write, search.read“ aktivieren.",
+  "spotifySetupSteps": "Im Spotify-Developer-Dashboard eine App anlegen (Web API auswählen).",
+  "spotifyPremiumNote": "Hinweis: Spotify verlangt für eigene Entwickler-Apps ein Premium-Abo des App-Besitzers. Ohne Premium: den Datenexport importieren.",
+  "importDataExport": "Datenexport importieren (ZIP)",
+  "importHistoryFile": "Hörhistorie importieren (ZIP/JSON)",
+  "languageSection": "Sprache",
+  "language": "Sprache",
+  "languageSystem": "Systemsprache",
+  "dataSection": "Daten",
+  "createBackupNow": "Backup jetzt erstellen",
+  "noBackupsYet": "Noch keine Backups",
+  "backupsAvailable": "{count} Backup(s) vorhanden",
+  "@backupsAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "database": "Datenbank",
+  "schemaVersion": "Schema-Version {version}",
+  "@schemaVersion": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "dataFolder": "Datenordner",
+  "helpSection": "Hilfe & Info",
+  "openSetupWizard": "Einrichtungsassistent öffnen",
+  "openSetupWizardHint": "Dienste Schritt für Schritt verbinden",
+  "exportErrorReport": "Fehlerbericht exportieren",
+  "exportErrorReportHint": "Protokoll ohne Anmeldedaten, Namen oder Songs, zum Weitergeben bei Problemen",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheckOff": "Update-Prüfung in diesem Build aus",
+  "checkForUpdates": "Nach Updates suchen",
+  "signInsStored": "Anmeldungen gespeichert",
+  "deviceId": "Geräte-ID",
+  "spotifyHistoryFiles": "Spotify-Hörhistorie (ZIP oder JSON)",
+  "rangeLast4Weeks": "letzte 4 Wochen",
+  "rangeLast6Months": "letzte 6 Monate",
+  "rangeLast12Months": "letzte 12 Monate",
+  "rangeAllTime": "gesamt",
+  "noneInLibrary": "Keiner dieser Songs ist in der Bibliothek – nichts zu speichern.",
+  "topSongsPlaylistName": "Top-Songs ({range})",
+  "@topSongsPlaylistName": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistCreated": "Playlist „{name}“ mit {count, plural, =1{1 Song} other{{count} Songs}} angelegt.",
+  "@playlistCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistCreatedSkipped": "Playlist „{name}“ mit {count, plural, =1{1 Song} other{{count} Songs}} angelegt ({skipped} ohne Bibliothekseintrag übersprungen).",
+  "@playlistCreatedSkipped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "bucketDay": "Tag",
+  "bucketWeek": "Woche",
+  "bucketMonth": "Monat",
+  "bucketYear": "Jahr",
+  "minPlaySeconds": "Spotify-Wiedergabe zählt ab {seconds} s",
+  "@minPlaySeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lastfmOnlyGapDays": "Last.fm nur für Tage ohne Spotify-Daten",
+  "importSpotifyHistoryEllipsis": "Spotify-Hörhistorie importieren …",
+  "preset4Weeks": "4 Wochen",
+  "preset6Months": "6 Monate",
+  "preset12Months": "12 Monate",
+  "presetAll": "Gesamt",
+  "statPlays": "Wiedergaben",
+  "statListeningTime": "Hörzeit",
+  "statSongs": "Songs",
+  "statArtists": "Künstler",
+  "statAlbums": "Alben",
+  "listeningTimePer": "Hörzeit je {bucket}",
+  "@listeningTimePer": {
+    "placeholders": {
+      "bucket": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAsPlaylist": "Als Playlist speichern",
+  "noPlaysInRange": "Keine Wiedergaben in diesem Zeitraum.",
+  "dataFromLastfm": "Daten von Last.fm",
+  "noHistoryYet": "Noch keine Hörhistorie",
+  "noHistoryHint": "Importiere deine Spotify-Hörhistorie (Datenexport „Erweiterte Streaming-Historie“, ZIP oder die JSON-Dateien) oder verbinde Last.fm für die Tidal-Historie.",
+  "importSpotifyHistory": "Spotify-Hörhistorie importieren",
+  "setUpLastfm": "Last.fm einrichten",
+  "weekFrom": "Woche ab {date}",
+  "@weekFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "playsCount": "{count} Wiedergaben",
+  "@playsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "noData": "Keine Daten",
+  "wizardTitle": "MusicHub einrichten",
+  "setUpLater": "Später einrichten",
+  "stepOf": "Schritt {step} von {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "back": "Zurück",
+  "letsGo": "Los geht’s",
+  "next": "Weiter",
+  "welcomeTitle": "Willkommen bei MusicHub",
+  "welcomeText": "MusicHub holt deine Musik aus Spotify und Tidal an einen Ort. Dort kannst du sie sortieren, Playlists pflegen und sie wieder an Tidal (später auch Spotify) schicken. Dazu kommen Statistiken zu deiner Hörhistorie.",
+  "welcomeDevAppHint": "Spotify und Tidal lassen fremde Programme nur über eine eigene „Entwickler-App“ zu. Die legst du einmalig auf deren Webseiten an; das ist kostenlos und dauert je Dienst etwa 5 Minuten. Der Assistent zeigt dir jeden Schritt. Deine Daten bleiben auf diesem Computer.",
+  "welcomeSkipHint": "Du kannst jeden Schritt überspringen und später unter „Einstellungen“ nachholen.",
+  "whichServices": "Welche Dienste nutzt du?",
+  "chooseServices": "Wähle alles, was du einrichten möchtest.",
+  "optionTidal": "Bibliothek importieren und Playlists zu Tidal synchronisieren.",
+  "optionSpotifyApiTitle": "Spotify (Verbindung)",
+  "optionSpotifyApi": "Bibliothek direkt aus Spotify laden. Braucht eine Entwickler-App: entweder deine eigene (mit Premium) oder die Client-ID von jemandem, der dich eingetragen hat.",
+  "optionSpotifyExportTitle": "Spotify (Datenexport)",
+  "optionSpotifyExport": "Ohne Premium: Bibliothek und Hörhistorie aus dem Datenexport von Spotify einlesen.",
+  "optionLastfm": "Hörhistorie aus Last.fm-Scrobbles, z. B. für Tidal. Für Statistiken.",
+  "spotifyExportTitle": "Spotify-Datenexport",
+  "spotifyExportIntro": "Spotify gibt dir auf Anfrage eine Kopie deiner Daten. Damit kommen Lieblingssongs, Playlists und Hörhistorie ohne Entwickler-App und ohne Premium in MusicHub.",
+  "haveFilesAlready": "Du hast die Dateien schon?",
+  "spotifyAccountDataZip": "Spotify-Kontodaten (ZIP)",
+  "importAccountData": "Kontodaten importieren (ZIP)",
+  "exportLaterHint": "Sonst: später unter Einstellungen → Spotify importieren, sobald die E-Mail von Spotify da ist.",
+  "lastfmWizardIntro": "Tidal gibt keine Hörhistorie heraus. Wenn Tidal zu Last.fm „scrobbelt“ (in der Tidal-App unter Einstellungen → Last.fm einschalten), holt MusicHub die Historie von dort.",
+  "connectService": "{service} verbinden",
+  "@connectService": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedContinue": "Verbunden. Weiter mit „Weiter“.",
+  "connectedAsContinue": "Verbunden als {user}. Weiter mit „Weiter“.",
+  "@connectedAsContinue": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "ownDevApp": "Eigene Entwickler-App",
+  "getClientId": "Client-ID bekommen",
+  "reconnect": "Neu verbinden",
+  "connectAndTest": "Verbinden und testen",
+  "browserLoginOpened": "Im Browser hat sich die Anmeldung von {service} geöffnet. Melde dich an und bestätige den Zugriff. Danach geht es hier automatisch weiter.",
+  "@browserLoginOpened": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "browserErrorQuestion": "Fehlermeldung im Browser?",
+  "importLastfmHistory": "Last.fm-Hörhistorie importieren",
+  "almostDone": "Fast fertig",
+  "connectedLower": "verbunden",
+  "setUpDoneLower": "eingerichtet",
+  "firstImport": "Erster Import",
+  "importRunsInBackground": "Der Import läuft im Hintergrund, den Fortschritt siehst du unten im Fenster.",
+  "afterImportHint": "Nach dem Import: In der „Prüfliste“ den Abgleich starten. Dann weiß MusicHub, welcher Spotify-Song zu welchem Tidal-Song gehört, und kann Playlists übertragen.",
+  "copied": "Kopiert",
+  "openSite": "{site} öffnen",
+  "@openSite": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "tidalStep1": "Öffne das Tidal-Developer-Portal und melde dich mit deinem Tidal-Konto an.",
+  "tidalStep2": "Lege eine neue App an („Create new app“). Der Name ist egal, z. B. „MusicHub“.",
+  "tidalStep3": "Trage in den Einstellungen der App diese Redirect-URI ein und speichere:",
+  "tidalStep4": "Aktiviere die Berechtigungen (Scopes): user.read, collection.read, collection.write, playlists.read, playlists.write und search.read.",
+  "tidalStep5": "Kopiere die „Client ID“ der App und füge sie unten ein.",
+  "spotifyStep1": "Öffne das Spotify-Developer-Dashboard und melde dich mit deinem Spotify-Konto an. Spotify verlangt dafür ein Premium-Abo.",
+  "spotifyStep2": "Klicke auf „Create app“. Name und Beschreibung sind egal, z. B. „MusicHub“.",
+  "spotifyStep3": "Trage bei „Redirect URIs“ genau diese Adresse ein und klicke auf „Add“:",
+  "spotifyStep4": "Hake bei „Which API/SDKs“ die „Web API“ an, stimme den Bedingungen zu und klicke auf „Save“.",
+  "spotifyStep5": "Öffne die App, dann „Settings“, kopiere die „Client ID“ und füge sie unten ein.",
+  "spotifySharedStep1": "Jemand mit Spotify Premium hat eine Entwickler-App und gibt dir die Client-ID. Gib dieser Person die E-Mail-Adresse deines Spotify-Kontos.",
+  "spotifySharedStep2": "Die Person trägt dich im Spotify-Developer-Dashboard unter „User Management“ ein (bis zu 5 Personen pro App).",
+  "spotifySharedStep3": "Füge die Client-ID unten ein und verbinde dich mit deinem eigenen Spotify-Konto.",
+  "spotifyExportStep1": "Öffne auf spotify.com die Datenschutz-Einstellungen deines Kontos.",
+  "openPrivacySettings": "Datenschutz-Einstellungen öffnen",
+  "spotifyExportStep2": "Fordere unter „Deine Daten herunterladen“ die „Kontodaten“ an (Bibliothek und Playlists, kommt nach wenigen Tagen) und die „Erweiterte Streaming-Historie“ (Hörhistorie, kann bis zu 30 Tage dauern).",
+  "spotifyExportStep3": "Bestätige die E-Mail von Spotify. Sobald die Daten fertig sind, kommt eine weitere E-Mail mit dem Download (ZIP-Datei).",
+  "lastfmStep1": "Lege mit deinem Last.fm-Konto einen kostenlosen API-Key an. Bei „Callback URL“ nichts eintragen.",
+  "lastfmStep2": "Trage unten deinen Last.fm-Nutzernamen und den API-Key ein und klicke auf „Verbinden“.",
+  "troubleRedirect": "Die Redirect-URI im Dashboard stimmt nicht genau. Kopiere sie mit dem Knopf oben, trage sie ein, klicke auf „Add“ und unten auf „Save“.",
+  "troubleClient": "Die Client-ID ist falsch. Kopiere sie noch einmal aus „Settings“.",
+  "troubleNotRegistered": "Dein Spotify-Konto fehlt unter „User Management“ der Entwickler-App. Der App-Besitzer muss dich mit der E-Mail-Adresse deines Spotify-Kontos eintragen.",
+  "playlistToService": "„{name}“ → {service}",
+  "@playlistToService": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "errServiceGeneric": "Der Dienst",
+  "errLoginCancelled": "Anmeldung abgebrochen.",
+  "errAccessDenied": "Du hast den Zugriff im Browser abgelehnt. Starte die Anmeldung neu und klicke dort auf „Zustimmen“.",
+  "errNotConnected": "{service} ist nicht verbunden. Bitte zuerst anmelden.",
+  "@errNotConnected": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidClient": "Die Client-ID wird nicht erkannt. Kopiere sie noch einmal aus dem Entwicklerportal (ohne Leerzeichen).",
+  "errRedirect": "Die Redirect-URI stimmt nicht überein. Trage sie im Entwicklerportal genau so ein, wie MusicHub sie anzeigt, und speichere die App-Einstellungen dort.",
+  "errInvalidGrant": "Die Anmeldung ist abgelaufen oder wurde widerrufen. Bitte erneut verbinden.",
+  "errLoginTimeout": "Vom Browser kam keine Rückmeldung. Meist stimmt die Redirect-URI oder die Client-ID nicht. Sieh im Browserfenster nach, ob dort eine Fehlermeldung steht.",
+  "errState": "Die Anmeldung kam aus einem veralteten Browserfenster. Schließe es und starte die Anmeldung neu.",
+  "errSignInAgain": "{service}: Bitte erneut anmelden.",
+  "@errSignInAgain": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "errLoginFailed": "Anmeldung fehlgeschlagen: {details}",
+  "@errLoginFailed": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "err401": "{service} hat die Anmeldung nicht akzeptiert. Bitte in den Einstellungen trennen und neu verbinden.",
+  "@err401": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "err403Spotify": "Spotify verweigert den Zugriff. Dein Spotify-Konto muss in der Entwickler-App unter „User Management“ eingetragen sein, und der App-Besitzer braucht Spotify Premium.",
+  "err403": "{service} verweigert den Zugriff. Prüfe im Entwicklerportal, ob alle nötigen Berechtigungen (Scopes) aktiviert sind, und verbinde dich danach neu.",
+  "@err403": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "err404": "{service} kennt den angefragten Eintrag nicht (mehr).",
+  "@err404": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "err429": "{service} meldet zu viele Anfragen. Bitte in ein paar Minuten noch einmal versuchen.",
+  "@err429": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "err5xx": "{service} ist gerade gestört. Bitte später noch einmal versuchen.",
+  "@err5xx": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "errHttp": "{service} antwortet mit einem Fehler (HTTP {status}).",
+  "@errHttp": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "errPortInUse": "Der Anmelde-Port ist belegt. Läuft MusicHub zweimal oder eine Anmeldung noch im Hintergrund? Warte kurz oder starte MusicHub neu.",
+  "errOffline": "Keine Verbindung zum Internet oder zum Dienst. Prüfe deine Internetverbindung.",
+  "errTls": "Die sichere Verbindung ist fehlgeschlagen. Stimmen Datum und Uhrzeit des Computers?",
+  "errTimeout": "{service} antwortet nicht. Bitte später noch einmal versuchen.",
+  "@errTimeout": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "errHttpException": "Keine Verbindung zum Dienst: {details}",
+  "@errHttpException": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnexpected": "Unerwarteter Fehler: {details}",
+  "@errUnexpected": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "lastfmErrKey": "Der API-Key ist ungültig oder gesperrt.",
+  "lastfmErrUser": "Diesen Last.fm-Nutzer gibt es nicht.",
+  "lastfmErrHidden": "Das Last.fm-Profil verbirgt die Hörhistorie. In Last.fm unter Einstellungen → Datenschutz „Hörhistorie verbergen“ ausschalten und erneut versuchen.",
+  "lastfmErrRate": "Last.fm bremst gerade (zu viele Anfragen). Bitte später erneut versuchen.",
+  "lastfmErrOther": "Last.fm meldet: {message}",
+  "@lastfmErrOther": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNoPath": "Kein Dateipfad angegeben",
+  "exportReading": "Datenexport wird gelesen …",
+  "exportNoLibrary": "Keine Bibliotheksdaten gefunden. Erwartet wird der Export „Kontodaten“ (enthält YourLibrary.json und Playlist*.json).",
+  "progressFavorites": "Lieblingssongs: {done} von {total}",
+  "@progressFavorites": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressPlaylist": "Playlist: {name}",
+  "@progressPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDone": "Datenexport importiert",
+  "exportBadZip": "Die Datei ist kein gültiges ZIP-Archiv oder leer.",
+  "historyNoFile": "Keine Datei angegeben",
+  "historyReading": "Hörhistorie wird gelesen …",
+  "historyNotFound": "Keine Hörhistorie gefunden. Erwartet werden Dateien wie „Streaming_History_Audio_….json“, „endsong_….json“ oder „StreamingHistory….json“.",
+  "progressPlays": "Wiedergaben: {done} von {total}",
+  "@progressPlays": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressLinking": "Songs zuordnen …",
+  "historyDone": "Hörhistorie importiert",
+  "historyBadZip": "Die Datei ist kein gültiges ZIP-Archiv.",
+  "historyBadJson": "{name} ist keine gültige JSON-Datei.",
+  "@historyBadJson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "progressSavedAlbums": "Gespeicherte Alben …",
+  "progressFollowedArtists": "Gefolgte Künstler …",
+  "progressListingPlaylists": "Playlists werden aufgelistet …",
+  "progressPlaylistOf": "Playlist {index}/{total}: {name}",
+  "@progressPlaylistOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "progressTidalFavorites": "Tidal-Favoriten werden gelesen …",
+  "progressFavoriteAlbums": "Favoriten-Alben …",
+  "progressFavoriteArtists": "Favoriten-Künstler …",
+  "progressNewSongs": "{label}: {done} von {total} neuen Songs",
+  "@progressNewSongs": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressFavoriteSongs": "Favoriten-Songs",
+  "progressLastfmAll": "Last.fm: gesamte Historie wird geladen …",
+  "progressLastfmNew": "Last.fm: neue Scrobbles …",
+  "progressLastfmPage": "Last.fm: Seite {page} von {total} ({added} neu)",
+  "@progressLastfmPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "lastfmImported": "Last.fm importiert",
+  "progressDurations": "Songdauer von Last.fm: {done} von {total}",
+  "@progressDurations": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "durationsLoaded": "Songdauer geladen",
+  "progressMatchPrepare": "Abgleich mit {service} wird vorbereitet …",
+  "@progressMatchPrepare": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "progressMatch": "Abgleich mit {service}: {done} / {total}",
+  "@progressMatch": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressComparing": "Vergleiche …",
+  "progressCreatingPlaylist": "Lege Playlist in {service} an …",
+  "@progressCreatingPlaylist": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "progressTransferring": "Übertrage ({step}/{total}) …",
+  "@progressTransferring": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressVerifying": "Prüfe Ergebnis …",
+  "syncLogCreated": "Playlist angelegt",
+  "syncLogMoved": "{count} verschoben",
+  "@syncLogMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLogAdopted": "{count} externe Änderung(en) übernommen",
+  "@syncLogAdopted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLogNotVerified": "Stand im Dienst weicht vom Soll ab – beim nächsten Sync wird neu verglichen",
+  "undoAdoptedFrom": "Änderungen aus {service} übernommen",
+  "@undoAdoptedFrom": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "undoPlaylistCreated": "Playlist „{name}“ angelegt",
+  "@undoPlaylistCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undoPlaylistRenamed": "Playlist umbenannt",
+  "undoPlaylistDeleted": "Playlist gelöscht",
+  "undoPlaylistCopied": "Playlist kopiert",
+  "undoSongsAdded": "{count, plural, =1{Song hinzugefügt} other{{count} Songs hinzugefügt}}",
+  "@undoSongsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undoSongsRemoved": "{count, plural, =1{Song entfernt} other{{count} Songs entfernt}}",
+  "@undoSongsRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undoSongMoved": "Song verschoben",
+  "undoFolderCreated": "Ordner „{name}“ angelegt",
+  "@undoFolderCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undoFolderRenamed": "Ordner umbenannt",
+  "undoFolderDeleted": "Ordner gelöscht",
+  "undoPlaylistMoved": "Playlist verschoben",
+  "undoTagCreated": "Tag „{name}“ angelegt",
+  "@undoTagCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undoTagRenamed": "Tag umbenannt",
+  "undoTagDeleted": "Tag gelöscht",
+  "undoTagAssigned": "{count, plural, =1{Tag vergeben} other{Tag an {count} Songs vergeben}}",
+  "@undoTagAssigned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undoTagRemoved": "{count, plural, =1{Tag entfernt} other{Tag von {count} Songs entfernt}}",
+  "@undoTagRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupReasonMatch": "Zuordnung beim Abgleich",
+  "dupReasonIsrc": "gleiche ISRC",
+  "dupReasonTitleArtist": "gleicher Titel und Künstler",
+  "undoSongsMerged": "Songs zusammengeführt",
+  "undoSongSplit": "Song aufgeteilt",
+  "spotifyClientIdHint": "Eine Spotify-Client-ID besteht aus 32 Zeichen (0–9, a–f).",
+  "tidalClientIdHint": "Die Client-ID findest du im Tidal-Developer-Portal unter deiner App (8–64 Zeichen).",
+  "browserLoginSuccess": "Anmeldung erfolgreich",
+  "browserLoginClose": "Du kannst dieses Fenster schließen und zu MusicHub zurückkehren."
+}

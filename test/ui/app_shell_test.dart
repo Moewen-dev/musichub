@@ -52,7 +52,7 @@ void main() {
     await pumpAt(tester, const Size(400, 800));
     expect(find.byType(NavigationRail), findsNothing);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip('Navigationsmenü öffnen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Statistiken'));
     await tester.pumpAndSettle();

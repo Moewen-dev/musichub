@@ -11,6 +11,7 @@ import '../../core/library/library_writer.dart';
 import '../../core/log/app_logger.dart';
 import '../../core/model/remote.dart';
 import 'spotify_api.dart';
+import '../../l10n/l10n.dart';
 
 /// Inhalt des Spotify-Datenexports „Kontodaten“ (my_spotify_data.zip).
 class SpotifyExportData {
@@ -29,9 +30,13 @@ class SpotifyExportData {
   bool get isEmpty => likedTracks.isEmpty && albums.isEmpty && artists.isEmpty && playlists.isEmpty;
 }
 
+/// Fehler beim Einlesen eines Spotify-Exports. Der Text entsteht erst beim
+/// Anzeigen ([message]); so passt er zur Oberflächensprache, auch wenn der
+/// Fehler in einem Hintergrund-Isolate geworfen wurde.
 class SpotifyExportException implements Exception {
-  SpotifyExportException(this.message);
-  final String message;
+  SpotifyExportException(this._text);
+  final String Function(AppLocalizations) _text;
+  String get message => _text(L10n.current);
   @override
   String toString() => message;
 }
@@ -58,15 +63,12 @@ class SpotifyExportImporter {
 
   Future<void> run(JobContext ctx) async {
     final path = ctx.payload['path'] as String?;
-    if (path == null) throw SpotifyExportException('Kein Dateipfad angegeben');
+    if (path == null) throw SpotifyExportException((l) => l.exportNoPath);
 
-    ctx.progress(0.02, 'Datenexport wird gelesen …');
+    ctx.progress(0.02, L10n.current.exportReading);
     final data = await _parseInBackground(path);
     if (data.isEmpty) {
-      throw SpotifyExportException(
-        'Keine Bibliotheksdaten gefunden. Erwartet wird der Export „Kontodaten“ '
-        '(enthält YourLibrary.json und Playlist*.json).',
-      );
+      throw SpotifyExportException((l) => l.exportNoLibrary);
     }
     ctx.throwIfCancelled();
 
@@ -89,7 +91,7 @@ class SpotifyExportImporter {
         }
       });
       done += part.length;
-      tick('Lieblingssongs: ${i + part.length} von ${data.likedTracks.length}');
+      tick(L10n.current.progressFavorites(i + part.length, data.likedTracks.length));
       await Future<void>.delayed(Duration.zero);
     }
 
@@ -105,7 +107,7 @@ class SpotifyExportImporter {
 
     for (final (playlist, entries) in data.playlists) {
       ctx.throwIfCancelled();
-      tick('Playlist: ${playlist.name}');
+      tick(L10n.current.progressPlaylist(playlist.name));
       db.transaction(() {
         final upsert = _writer.upsertPlaylist(playlist);
         if (upsert.contentChanged) {
@@ -117,7 +119,7 @@ class SpotifyExportImporter {
       await Future<void>.delayed(Duration.zero);
     }
 
-    ctx.progress(1, 'Datenexport importiert');
+    ctx.progress(1, L10n.current.exportDone);
     _logger.info(
       'spotify',
       'Datenexport: ${data.likedTracks.length} Likes, ${data.playlists.length} Playlists, '
@@ -141,7 +143,7 @@ class SpotifyExportImporter {
       archive = Archive();
     }
     if (archive.isEmpty) {
-      throw SpotifyExportException('Die Datei ist kein gültiges ZIP-Archiv oder leer.');
+      throw SpotifyExportException((l) => l.exportBadZip);
     }
     final files = <String, String>{};
     for (final f in archive.files) {

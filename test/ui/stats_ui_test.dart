@@ -65,7 +65,7 @@ void main() {
 
     await tester.tap(find.text('Als Playlist speichern'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('mit 1 Songs angelegt (1 ohne Bibliothekseintrag übersprungen)'), findsOneWidget);
+    expect(find.textContaining('mit 1 Song angelegt (1 ohne Bibliothekseintrag übersprungen)'), findsOneWidget);
     final playlist = LibraryQuery(db).playlists().single;
     expect(playlist.name, 'Top-Songs (letzte 4 Wochen)');
     expect(LibraryQuery(db).tracks(playlistId: playlist.id).single.trackId, inLibrary);

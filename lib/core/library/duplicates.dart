@@ -7,6 +7,7 @@ import '../model/remote.dart';
 import 'library_writer.dart';
 import '../matching/match_scorer.dart';
 import '../matching/match_store.dart';
+import '../../l10n/l10n.dart';
 
 /// Zwei Songs der Bibliothek, die vermutlich derselbe sind.
 class DuplicatePair {
@@ -71,12 +72,12 @@ class DuplicateFinder {
       JOIN track t2 ON t2.id = st.track_id AND t2.deleted_at IS NULL
       WHERE m.deleted_at IS NULL AND m.status IN ('auto', 'confirmed') AND st.track_id != m.track_id
     ''')) {
-      add(r['x'] as String, r['y'] as String, (r['confidence'] as num).toDouble(), 'Zuordnung beim Abgleich');
+      add(r['x'] as String, r['y'] as String, (r['confidence'] as num).toDouble(), L10n.current.dupReasonMatch);
     }
 
     // 2. Ähnliche Songs desselben Hauptkünstlers.
     for (final (a, b, score, isrc) in fuzzy) {
-      add(a, b, score, isrc ? 'gleiche ISRC' : 'gleicher Titel und Künstler');
+      add(a, b, score, isrc ? L10n.current.dupReasonIsrc : L10n.current.dupReasonTitleArtist);
     }
     return pairs.values.toList()..sort((x, y) => y.score.compareTo(x.score));
   }
@@ -105,7 +106,7 @@ class DuplicateFinder {
   /// „Keine Duplikate“: Paar taucht nicht mehr auf.
   void dismiss(String x, String y) {
     final (a, b) = x.compareTo(y) < 0 ? (x, y) : (y, x);
-    undo.record('Als „keine Duplikate“ markiert', () {
+    undo.record(L10n.current.markedNoDuplicates, () {
       _synced.insert('duplicate_dismissed', {'track_a': a, 'track_b': b}, orIgnore: true);
     });
   }
@@ -125,7 +126,7 @@ class DuplicateFinder {
   /// [removeId] wird als gelöscht markiert. Lässt sich rückgängig machen.
   void merge(String keepId, String removeId) {
     if (keepId == removeId) throw ArgumentError('Ein Song kann nicht mit sich selbst zusammengeführt werden');
-    undo.record('Songs zusammengeführt', () {
+    undo.record(L10n.current.undoSongsMerged, () {
       final now = _synced.nowMs;
 
       // Dienst-Tracks (Tabelle ohne eigene ID → Rückweg selbst merken).
@@ -238,7 +239,7 @@ class DuplicateFinder {
       (x) => x.service == service && x.serviceTrackId == serviceTrackId,
       orElse: () => throw ArgumentError('Fassung $service/$serviceTrackId gehört nicht zu diesem Song'),
     );
-    return undo.record('Song aufgeteilt', () {
+    return undo.record(L10n.current.undoSongSplit, () {
       final raw = db.raw.select(
         'SELECT isrc, version FROM service_track WHERE service = ? AND service_track_id = ?',
         [service, serviceTrackId],

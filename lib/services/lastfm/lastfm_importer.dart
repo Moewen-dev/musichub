@@ -3,6 +3,7 @@ import '../../core/history/history_store.dart';
 import '../../core/jobs/job_queue.dart';
 import '../../core/log/app_logger.dart';
 import 'lastfm_api.dart';
+import '../../l10n/l10n.dart';
 
 /// Importiert Scrobbles aus Last.fm (Pflichtenheft 3.3a).
 ///
@@ -40,7 +41,7 @@ class LastfmImporter {
     final linker = TrackLinker(db);
     DateTime time(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
 
-    ctx.progress(0.01, from == null ? 'Last.fm: gesamte Historie wird geladen …' : 'Last.fm: neue Scrobbles …');
+    ctx.progress(0.01, from == null ? L10n.current.progressLastfmAll : L10n.current.progressLastfmNew);
     var totalPages = 1;
     while (page <= totalPages) {
       ctx.throwIfCancelled();
@@ -53,16 +54,16 @@ class LastfmImporter {
       ctx.checkpoint({'to': to, 'from': ?from, 'page': page + 1, 'newest': newest, 'added': added});
       ctx.progress(
         0.02 + 0.9 * page / (totalPages == 0 ? 1 : totalPages),
-        'Last.fm: Seite $page von $totalPages ($added neu)',
+        L10n.current.progressLastfmPage(page, totalPages, added),
       );
       page++;
     }
 
     if (newest > 0) db.setMeta(lastTsKey, '$newest');
-    ctx.progress(0.95, 'Songs zuordnen …');
+    ctx.progress(0.95, L10n.current.progressLinking);
     final linked = store.relink(linker);
     final duplicates = store.markDuplicates();
-    ctx.progress(1, 'Last.fm importiert');
+    ctx.progress(1, L10n.current.lastfmImported);
     _logger.info('history', 'Last.fm: $added neue Scrobbles, $linked nachträglich zugeordnet, $duplicates doppelte markiert');
   }
 }
@@ -107,9 +108,9 @@ class LastfmDurationJob {
         'INSERT OR REPLACE INTO lastfm_track_info (song_key, duration_ms, fetched_at) VALUES (?, ?, ?)',
         [key, ms, _now().millisecondsSinceEpoch],
       );
-      ctx.progress((i + 1) / todo.length, 'Songdauer von Last.fm: ${i + 1} von ${todo.length}');
+      ctx.progress((i + 1) / todo.length, L10n.current.progressDurations(i + 1, todo.length));
     }
-    ctx.progress(1, 'Songdauer geladen');
+    ctx.progress(1, L10n.current.durationsLoaded);
     _logger.info('history', 'Last.fm-Dauer: ${todo.length} Songs abgefragt, $found gefunden');
   }
 }

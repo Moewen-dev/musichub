@@ -29,6 +29,7 @@ import '../services/tidal/tidal_sync_remote.dart';
 import 'app_info.dart';
 import 'error_report.dart';
 import 'friendly_errors.dart';
+import 'language_setting.dart';
 import 'lastfm_account.dart';
 import 'secret_backend.dart';
 import 'update_check.dart';
@@ -128,6 +129,9 @@ class AppServices {
   }
 
   final AppDatabase database;
+
+  /// Sprache der Oberfläche (System, Deutsch, Englisch).
+  late final LanguageSetting language = LanguageSetting(database);
   final AppLogger logger;
   final BackupService backups;
   final JobQueue jobs;

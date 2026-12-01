@@ -6,6 +6,7 @@ import '../../core/sync/favorites_sync.dart';
 import '../../core/sync/playlist_sync.dart';
 import '../../core/sync/sync_diff.dart';
 import '../../core/sync/sync_store.dart';
+import '../../l10n/l10n.dart';
 
 String serviceName(String service) => switch (service) {
       'tidal' => 'Tidal',
@@ -13,9 +14,11 @@ String serviceName(String service) => switch (service) {
       _ => service,
     };
 
-String formatWhen(DateTime t) {
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${two(t.day)}.${two(t.month)}.${t.year} ${two(t.hour)}:${two(t.minute)}';
+/// Datum und Uhrzeit im Format der Oberflächensprache.
+String formatWhen(BuildContext context, DateTime t) {
+  final m = MaterialLocalizations.of(context);
+  final time = m.formatTimeOfDay(TimeOfDay.fromDateTime(t), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
+  return '${m.formatCompactDate(t)} $time';
 }
 
 /// Sync-Ziele einer Playlist mit „Synchronisieren“ (LH-30/31).
@@ -48,13 +51,13 @@ class _SyncPanelState extends State<SyncPanel> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Icon(Icons.sync, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          if (targets.isEmpty) Text('Wird in keinen Dienst übertragen', style: muted),
+          if (targets.isEmpty) Text(context.l10n.notTransferredAnywhere, style: muted),
           for (final t in targets) _target(context, t, muted),
           if (free.isNotEmpty)
             TextButton.icon(
               onPressed: () => _addTarget(free),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('In Dienst übertragen …'),
+              label: Text(context.l10n.transferToServiceEllipsis),
             ),
         ],
       ),
@@ -62,7 +65,7 @@ class _SyncPanelState extends State<SyncPanel> {
   }
 
   Widget _target(BuildContext context, SyncTarget t, TextStyle? muted) {
-    final when = t.lastSyncedAt == null ? 'noch nie übertragen' : 'zuletzt ${formatWhen(t.lastSyncedAt!)}';
+    final when = t.lastSyncedAt == null ? context.l10n.neverTransferredLower : context.l10n.lastSyncedLower(formatWhen(context, t.lastSyncedAt!));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -72,22 +75,22 @@ class _SyncPanelState extends State<SyncPanel> {
             if (mounted) setState(() {});
           },
           icon: const Icon(Icons.cloud_upload_outlined, size: 18),
-          label: Text('Nach ${serviceName(t.service)} synchronisieren'),
+          label: Text(context.l10n.syncTo(serviceName(t.service))),
         ),
         const SizedBox(width: 6),
-        Text('${t.mode == SyncMode.append ? 'nur hinzufügen · ' : ''}$when', style: muted),
+        Text([if (t.mode == SyncMode.append) context.l10n.appendOnly, when].join(' · '), style: muted),
         PopupMenuButton<String>(
-          tooltip: 'Sync-Ziel',
+          tooltip: context.l10n.syncTarget,
           icon: const Icon(Icons.more_vert, size: 18),
           onSelected: (v) => _targetAction(t, v),
           itemBuilder: (_) => [
             CheckedPopupMenuItem(
               value: 'append',
               checked: t.mode == SyncMode.append,
-              child: const Text('Nur hinzufügen, nie entfernen'),
+              child: Text(context.l10n.appendOnlyLong),
             ),
-            const PopupMenuItem(value: 'log', child: Text('Protokoll')),
-            const PopupMenuItem(value: 'remove', child: Text('Sync-Ziel entfernen')),
+            PopupMenuItem(value: 'log', child: Text(context.l10n.syncLog)),
+            PopupMenuItem(value: 'remove', child: Text(context.l10n.removeSyncTarget)),
           ],
         ),
       ],
@@ -104,13 +107,13 @@ class _SyncPanelState extends State<SyncPanel> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Sync-Ziel entfernen?'),
+            title: Text(context.l10n.removeSyncTargetTitle),
             content: Text(
-              'Die Playlist in ${serviceName(t.service)} bleibt bestehen, wird aber nicht mehr aktualisiert.',
+              context.l10n.removeSyncTargetText(serviceName(t.service)),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Entfernen')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
+              FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.remove)),
             ],
           ),
         );
@@ -166,7 +169,7 @@ class _AddTargetDialogState extends State<_AddTargetDialog> {
         r['id'] as String: r['origin_id'] as String,
     };
     return AlertDialog(
-      title: const Text('In Dienst übertragen'),
+      title: Text(context.l10n.transferToService),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -185,7 +188,7 @@ class _AddTargetDialogState extends State<_AddTargetDialog> {
             if (!connected)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('${serviceName(_service)} ist nicht verbunden (Einstellungen).',
+                child: Text(context.l10n.serviceNotConnected(serviceName(_service)),
                     style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
             const SizedBox(height: 8),
@@ -199,14 +202,14 @@ class _AddTargetDialogState extends State<_AddTargetDialog> {
                   children: [
                     RadioListTile<String?>(
                       value: null,
-                      title: Text('Neue Playlist in ${serviceName(_service)} anlegen'),
+                      title: Text(context.l10n.createPlaylistIn(serviceName(_service))),
                       subtitle: const Text('empfohlen'),
                     ),
                     for (final p in imported)
                       RadioListTile<String?>(
                         value: originIds[p.id],
-                        title: Text('Mit „${p.name}“ verknüpfen'),
-                        subtitle: Text('${p.itemCount} Songs · wird beim ersten Sync überschrieben'),
+                        title: Text(context.l10n.linkWith(p.name)),
+                        subtitle: Text(context.l10n.overwrittenOnFirstSync(p.itemCount)),
                       ),
                   ],
                 ),
@@ -216,10 +219,10 @@ class _AddTargetDialogState extends State<_AddTargetDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.cancel)),
         FilledButton(
           onPressed: connected ? () => Navigator.pop(context, (_service, _link)) : null,
-          child: const Text('Weiter zur Vorschau'),
+          child: Text(context.l10n.continueToPreview),
         ),
       ],
     );
@@ -268,7 +271,8 @@ class _SyncDialogState extends State<_SyncDialog> {
   Future<void> _load() async {
     setState(() {
       _error = null;
-      _progress = 'Lade Stand in $_name …';
+      // Läuft auch aus initState, da ist context.l10n noch nicht erlaubt.
+      _progress = L10n.current.loadingStateIn(_name);
     });
     try {
       final p = await _sync.preview(_sync.store.target(widget.target.id)!, adopt: _adopt);
@@ -283,7 +287,7 @@ class _SyncDialogState extends State<_SyncDialog> {
   Future<void> _run() async {
     setState(() {
       _error = null;
-      _progress = 'Starte …';
+      _progress = context.l10n.starting;
     });
     try {
       final r = await _sync.run(
@@ -306,7 +310,7 @@ class _SyncDialogState extends State<_SyncDialog> {
     final p = _preview;
     final busy = _progress != null;
     return AlertDialog(
-      title: Text(p == null ? 'Sync nach $_name' : '„${p.playlistName}“ → $_name'),
+      title: Text(p == null ? context.l10n.syncToTitle(_name) : context.l10n.playlistToService(p.playlistName, _name)),
       content: SizedBox(
         width: 560,
         child: _result != null
@@ -321,19 +325,19 @@ class _SyncDialogState extends State<_SyncDialog> {
                     Text(_progress!),
                   ],
                   if (_error != null)
-                    Text('Fehler: $_error', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    Text(context.l10n.errorWith('$_error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   if (p != null && !busy) Flexible(child: _previewView(context, p)),
                 ],
               ),
       ),
       actions: _result != null
-          ? [FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Fertig'))]
+          ? [FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.done))]
           : [
-              TextButton(onPressed: busy ? null : () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-              if (_error != null) TextButton(onPressed: busy ? null : _load, child: const Text('Neu laden')),
+              TextButton(onPressed: busy ? null : () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
+              if (_error != null) TextButton(onPressed: busy ? null : _load, child: Text(context.l10n.reload)),
               FilledButton(
                 onPressed: busy || p == null || !p.hasChanges || (p.firstLink && !_confirmed) ? null : _run,
-                child: const Text('Synchronisieren'),
+                child: Text(context.l10n.synchronize),
               ),
             ],
     );
@@ -343,12 +347,11 @@ class _SyncDialogState extends State<_SyncDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Fertig: ${r.added} hinzugefügt, ${r.removed} entfernt, ${r.moved} verschoben'
-              '${r.adopted > 0 ? ', ${r.adopted} Änderung(en) aus $_name übernommen' : ''}.'),
+          Text(r.adopted > 0 ? context.l10n.syncResultAdopted(r.added, r.removed, r.moved, r.adopted, _name) : context.l10n.syncResult(r.added, r.removed, r.moved)),
           if (!r.verified)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
-              child: Text('Der Stand im Dienst weicht noch ab. Beim nächsten Sync wird neu verglichen.'),
+              child: Text(context.l10n.syncNotVerified),
             ),
         ],
       );
@@ -368,44 +371,44 @@ class _SyncDialogState extends State<_SyncDialog> {
         );
     List<Widget> lines(List<String> ids) => [
           for (final id in ids.take(200)) Text(p.label(id), style: muted),
-          if (ids.length > 200) Text('… und ${ids.length - 200} weitere', style: muted),
+          if (ids.length > 200) Text(context.l10n.andMore(ids.length - 200), style: muted),
         ];
 
     return ListView(
       shrinkWrap: true,
       children: [
-        if (p.createRemote) Text('Die Playlist wird in $_name neu angelegt.'),
-        if (!p.hasChanges) const Text('Alles synchron – nichts zu tun.'),
+        if (p.createRemote) Text(context.l10n.playlistWillBeCreated(_name)),
+        if (!p.hasChanges) Text(context.l10n.allInSync),
         if (p.diff.added.isNotEmpty)
-          section(Icons.add_circle_outline, Colors.green, '${p.diff.added.length} hinzufügen', lines(p.diff.added)),
+          section(Icons.add_circle_outline, Colors.green, context.l10n.diffAdd(p.diff.added.length), lines(p.diff.added)),
         if (p.diff.removed.isNotEmpty)
-          section(Icons.remove_circle_outline, theme.colorScheme.error, '${p.diff.removed.length} entfernen',
+          section(Icons.remove_circle_outline, theme.colorScheme.error, context.l10n.diffRemove(p.diff.removed.length),
               lines(p.diff.removed)),
         if (p.diff.moved > 0)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.swap_vert),
-            title: Text('${p.diff.moved} umsortieren'),
+            title: Text(context.l10n.diffMove(p.diff.moved)),
           ),
         if (p.diff.external.isNotEmpty)
           section(Icons.edit_note, theme.colorScheme.tertiary,
-              '${p.diff.external.length} Änderung(en) direkt in $_name', [
+              context.l10n.diffExternal(p.diff.external.length, _name), [
             if (!p.hubEditable)
-              Text('Importierte Playlist: Änderungen in $_name werden überschrieben.', style: muted),
+              Text(context.l10n.importedChangesOverwritten(_name), style: muted),
             for (final e in p.diff.external)
               Row(
                 children: [
                   Expanded(
-                    child: Text('${e.added ? 'hinzugefügt' : 'entfernt'}: ${p.label(e.trackId)}',
+                    child: Text('${e.added ? context.l10n.addedLower : context.l10n.removedLower}: ${p.label(e.trackId)}',
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                   if (p.hubEditable)
                     SegmentedButton<bool>(
                       showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: true, label: Text('Übernehmen')),
-                        ButtonSegment(value: false, label: Text('Verwerfen')),
+                      segments: [
+                        ButtonSegment(value: true, label: Text(context.l10n.accept)),
+                        ButtonSegment(value: false, label: Text(context.l10n.discard)),
                       ],
                       selected: {_adopt[e.trackId] ?? true},
                       onSelectionChanged: (v) {
@@ -417,8 +420,8 @@ class _SyncDialogState extends State<_SyncDialog> {
               ),
           ]),
         if (skipped.isNotEmpty)
-          section(Icons.warning_amber, Colors.orange, '${skipped.length} nicht in $_name verfügbar', [
-            Text('Nicht zugeordnet oder dort nicht abspielbar. Zuordnen lässt sich in der Prüfliste.', style: muted),
+          section(Icons.warning_amber, Colors.orange, context.l10n.notAvailableIn(skipped.length, _name), [
+            Text(context.l10n.notAvailableHint, style: muted),
             for (final r in skipped.take(200)) Text('${r.title} – ${r.artists}', style: muted),
           ]),
         if (p.firstLink)
@@ -426,10 +429,10 @@ class _SyncDialogState extends State<_SyncDialog> {
             contentPadding: EdgeInsets.zero,
             value: _confirmed,
             onChanged: (v) => setState(() => _confirmed = v ?? false),
-            title: Text('Die vorhandene Playlist in $_name darf an diese angepasst werden.'),
+            title: Text(context.l10n.allowAdoptExisting(_name)),
           ),
         const SizedBox(height: 4),
-        Text('Vorher wird automatisch ein Backup angelegt.', style: muted),
+        Text(context.l10n.backupBeforeSync, style: muted),
       ],
     );
   }
@@ -444,11 +447,11 @@ Future<void> showSyncLog(BuildContext context, AppServices services, {SyncTarget
       final theme = Theme.of(context);
       final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
       return AlertDialog(
-        title: const Text('Sync-Protokoll'),
+        title: Text(context.l10n.syncLogTitle),
         content: SizedBox(
           width: 560,
           child: runs.isEmpty
-              ? const Text('Noch keine Sync-Vorgänge.')
+              ? Text(context.l10n.noSyncRuns)
               : ListView(
                   shrinkWrap: true,
                   children: [
@@ -464,20 +467,20 @@ Future<void> showSyncLog(BuildContext context, AppServices services, {SyncTarget
                           },
                           color: r.status == 'failed' ? theme.colorScheme.error : null,
                         ),
-                        title: Text('${formatWhen(r.startedAt)} · +${r.added} −${r.removed}'),
+                        title: Text('${formatWhen(context, r.startedAt)} · +${r.added} −${r.removed}'),
                         subtitle: r.log == null || r.log!.isEmpty ? null : Text(r.log!, maxLines: 2),
                         expandedCrossAxisAlignment: CrossAxisAlignment.start,
                         childrenPadding: const EdgeInsets.only(left: 40, bottom: 8),
                         children: [
-                          if (r.unavailable.isEmpty) Text('Alle Songs übertragen.', style: muted),
-                          if (r.unavailable.isNotEmpty) Text('Nicht übertragen:', style: muted),
+                          if (r.unavailable.isEmpty) Text(context.l10n.allSongsTransferred, style: muted),
+                          if (r.unavailable.isNotEmpty) Text(context.l10n.notTransferred, style: muted),
                           for (final u in r.unavailable) Text(u, style: muted),
                         ],
                       ),
                   ],
                 ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Schließen'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.close))],
       );
     },
   );
@@ -545,7 +548,7 @@ class _FavoritesDialogState extends State<_FavoritesDialog> {
     final p = _preview;
     final muted = Theme.of(context).textTheme.bodySmall;
     return AlertDialog(
-      title: Text('Lieblingssongs nach $_name'),
+      title: Text(context.l10n.favoritesTo(_name)),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -553,18 +556,16 @@ class _FavoritesDialogState extends State<_FavoritesDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_busy) const LinearProgressIndicator(),
-            if (_error != null) Text('Fehler: $_error', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            if (_done != null) Text('$_done Lieblingssong(s) in $_name gespeichert.'),
+            if (_error != null) Text(context.l10n.errorWith('$_error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (_done != null) Text(context.l10n.favoritesSaved(_done!, _name)),
             if (p != null && _done == null) ...[
               Text(p.toAdd.isEmpty
-                  ? 'Alle zugeordneten Lieblingssongs sind schon in $_name gespeichert.'
-                  : '${p.toAdd.length} Lieblingssong(s) aus anderen Diensten werden in $_name gespeichert, '
-                      'älteste zuerst. Entfernt wird nichts.'),
+                  ? context.l10n.favoritesAllSaved(_name)
+                  : context.l10n.favoritesToAdd(p.toAdd.length, _name)),
               if (p.unresolved.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text('${p.unresolved.length} Song(s) sind $_name noch nicht zugeordnet '
-                      '(erst abgleichen).', style: muted),
+                  child: Text(context.l10n.favoritesUnresolved(p.unresolved.length, _name), style: muted),
                 ),
             ],
           ],
@@ -572,13 +573,13 @@ class _FavoritesDialogState extends State<_FavoritesDialog> {
       ),
       actions: [
         if (_done == null)
-          TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Abbrechen')),
+          TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(context.l10n.cancel)),
         if (_done == null)
           FilledButton(
             onPressed: _busy || p == null || p.toAdd.isEmpty ? null : _run,
-            child: const Text('Übertragen'),
+            child: Text(context.l10n.transfer),
           ),
-        if (_done != null) FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Fertig')),
+        if (_done != null) FilledButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.done)),
       ],
     );
   }

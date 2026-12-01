@@ -5,6 +5,7 @@ import '../../core/library/duplicates.dart';
 import '../../core/library/library_query.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/track_list.dart';
+import '../../l10n/l10n.dart';
 
 /// Liste vermutlich doppelter Songs mit „Zusammenführen“ und
 /// „Keine Duplikate“. Als Teil der Prüfliste eingebunden.
@@ -64,25 +65,25 @@ class _DuplicatesViewState extends State<DuplicatesView> {
     final remove = keep == p.a ? p.b : p.a;
     _finder.merge(keep, remove);
     widget.services.changes.notify();
-    showUndoSnackBar(context, widget.services, '„${_rows[keep]?.title ?? 'Song'}“ zusammengeführt');
+    showUndoSnackBar(context, widget.services, context.l10n.mergedSong(_rows[keep]?.title ?? context.l10n.songFallback));
   }
 
   void _dismiss(DuplicatePair p) {
     _finder.dismiss(p.a, p.b);
     widget.services.changes.notify();
-    showUndoSnackBar(context, widget.services, 'Als „keine Duplikate“ markiert');
+    showUndoSnackBar(context, widget.services, context.l10n.markedNoDuplicates);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (_loading && _pairs.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Row(children: [
           SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           SizedBox(width: 12),
-          Text('Suche doppelte Songs …'),
+          Text(context.l10n.searchingDuplicates),
         ]),
       );
     }
@@ -90,7 +91,7 @@ class _DuplicatesViewState extends State<DuplicatesView> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
-          'Keine doppelten Songs gefunden.',
+          context.l10n.noDuplicatesFound,
           style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
       );
@@ -130,7 +131,7 @@ class _DuplicatesViewState extends State<DuplicatesView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${(p.score * 100).round()} % · ${p.reason} · Welcher Song bleibt?',
+            Text(context.l10n.duplicateHeader((p.score * 100).round(), p.reason),
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             RadioGroup<String>(
               groupValue: keep,
@@ -140,9 +141,9 @@ class _DuplicatesViewState extends State<DuplicatesView> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(onPressed: () => _dismiss(p), child: const Text('Keine Duplikate')),
+                TextButton(onPressed: () => _dismiss(p), child: Text(context.l10n.notDuplicates)),
                 const SizedBox(width: 8),
-                FilledButton.tonal(onPressed: () => _merge(p), child: const Text('Zusammenführen')),
+                FilledButton.tonal(onPressed: () => _merge(p), child: Text(context.l10n.merge)),
               ],
             ),
           ],

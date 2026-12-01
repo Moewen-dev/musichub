@@ -4,6 +4,7 @@ import '../../app/app_services.dart';
 import '../../core/db/undo.dart';
 import '../../core/library/tags.dart';
 import 'track_actions.dart';
+import '../../l10n/l10n.dart';
 
 /// Kleines farbiges Etikett für einen Tag.
 class TagChip extends StatelessWidget {
@@ -28,16 +29,17 @@ class TagChip extends StatelessWidget {
 /// halb gefülltes Kästchen „nur ein Teil hat den Tag“.
 Future<void> editTags(BuildContext context, AppServices services, List<String> trackIds) async {
   final editor = TagEditor(services.database);
+  final l = context.l10n;
   final result = await showDialog<Map<String, bool>>(
     context: context,
     builder: (_) => _TagDialog(editor: editor, trackIds: trackIds),
   );
   if (result == null || result.isEmpty) return;
-  UndoLog(services.database).record(trackIds.length == 1 ? 'Tags geändert' : 'Tags von ${trackIds.length} Songs geändert', () {
+  UndoLog(services.database).record(l.tagsChanged(trackIds.length), () {
     result.forEach((tagId, on) => on ? editor.tag(tagId, trackIds) : editor.untag(tagId, trackIds));
   });
   services.changes.notify();
-  if (context.mounted) showUndoSnackBar(context, services, 'Tags aktualisiert');
+  if (context.mounted) showUndoSnackBar(context, services, context.l10n.tagsUpdated);
 }
 
 class _TagDialog extends StatefulWidget {
@@ -98,7 +100,7 @@ class _TagDialogState extends State<_TagDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.trackIds.length == 1 ? 'Tags' : 'Tags für ${widget.trackIds.length} Songs'),
+      title: Text(context.l10n.tagsDialogTitle(widget.trackIds.length)),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -109,15 +111,15 @@ class _TagDialogState extends State<_TagDialog> {
                 Expanded(
                   child: TextField(
                     controller: _newTag,
-                    decoration: const InputDecoration(labelText: 'Neuer Tag', isDense: true),
+                    decoration: InputDecoration(labelText: context.l10n.newTag, isDense: true),
                     onSubmitted: (_) => _add(),
                   ),
                 ),
-                IconButton(tooltip: 'Tag anlegen', onPressed: _add, icon: const Icon(Icons.add)),
+                IconButton(tooltip: context.l10n.createTag, onPressed: _add, icon: const Icon(Icons.add)),
               ],
             ),
             const SizedBox(height: 8),
-            if (_tags.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Noch keine Tags.')),
+            if (_tags.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(context.l10n.noTagsYet)),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -138,8 +140,8 @@ class _TagDialogState extends State<_TagDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(_changes), child: const Text('Fertig')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.of(context).pop(_changes), child: Text(context.l10n.done)),
       ],
     );
   }
@@ -172,11 +174,11 @@ class _ManageTagsDialogState extends State<_ManageTagsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Tags verwalten'),
+      title: Text(context.l10n.manageTags),
       content: SizedBox(
         width: 380,
         child: _tags.isEmpty
-            ? const Text('Noch keine Tags. Vergib sie über das Menü ⋮ an einem Song.')
+            ? Text(context.l10n.noTagsYetHint)
             : ListView(
                 shrinkWrap: true,
                 children: [
@@ -184,29 +186,29 @@ class _ManageTagsDialogState extends State<_ManageTagsDialog> {
                     ListTile(
                       dense: true,
                       title: Row(children: [TagChip(t.name, t.color)]),
-                      subtitle: Text(t.trackCount == 1 ? '1 Song' : '${t.trackCount} Songs'),
+                      subtitle: Text(context.l10n.songCount(t.trackCount)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            tooltip: 'Umbenennen',
+                            tooltip: context.l10n.rename,
                             icon: const Icon(Icons.edit_outlined),
                             onPressed: () async {
-                              final name = await showNameDialog(context, title: 'Tag umbenennen', initial: t.name);
+                              final name = await showNameDialog(context, title: context.l10n.renameTag, initial: t.name);
                               if (name == null) return;
                               _editor.rename(t.id, name);
                               _refresh();
                             },
                           ),
                           IconButton(
-                            tooltip: 'Löschen',
+                            tooltip: context.l10n.delete,
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () async {
                               final ok = await confirmDialog(
                                 context,
-                                title: 'Tag „${t.name}“ löschen?',
-                                text: 'Der Tag wird von allen Songs entfernt. Die Songs bleiben erhalten.',
-                                action: 'Löschen',
+                                title: context.l10n.deleteTagTitle(t.name),
+                                text: context.l10n.deleteTagText,
+                                action: context.l10n.delete,
                               );
                               if (!ok) return;
                               _editor.delete(t.id);
@@ -219,7 +221,7 @@ class _ManageTagsDialogState extends State<_ManageTagsDialog> {
                 ],
               ),
       ),
-      actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Schließen'))],
+      actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.close))],
     );
   }
 }

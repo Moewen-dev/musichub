@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_services.dart';
 import '../../app/secret_backend.dart';
 import '../../core/secrets/encrypted_secret_store.dart';
+import '../../l10n/l10n.dart';
 
 /// Zeigt vor der App die Passwort-Abfrage, wenn der Schlüsselspeicher des
 /// Systems fehlt (Linux ohne GNOME Keyring/KWallet, Pflichtenheft Kap. 10).
@@ -49,8 +50,8 @@ class _SecretScreenState extends State<_SecretScreen> {
   Future<void> _submit() async {
     final pw = _password.text;
     if (!_locked) {
-      if (pw.length < 8) return setState(() => _error = 'Bitte mindestens 8 Zeichen.');
-      if (pw != _repeat.text) return setState(() => _error = 'Die beiden Passwörter sind verschieden.');
+      if (pw.length < 8) return setState(() => _error = context.l10n.passwordTooShort);
+      if (pw != _repeat.text) return setState(() => _error = context.l10n.passwordsDiffer);
     }
     setState(() {
       _busy = true;
@@ -60,10 +61,10 @@ class _SecretScreenState extends State<_SecretScreen> {
       _locked ? await _b.unlock(pw) : await _b.setupPassword(pw);
       await widget.services.reloadSecrets();
     } on WrongPasswordException {
-      if (mounted) setState(() => _error = 'Das Passwort ist falsch.');
+      if (mounted) setState(() => _error = context.l10n.passwordWrong);
     } catch (e) {
       widget.services.logger.error('secrets', 'Passwort-Speicher', e);
-      if (mounted) setState(() => _error = 'Das hat nicht geklappt: $e');
+      if (mounted) setState(() => _error = context.l10n.somethingFailed('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -73,14 +74,13 @@ class _SecretScreenState extends State<_SecretScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Passwort vergessen?'),
-        content: const Text(
-          'Dann lassen sich die gespeicherten Anmeldungen nicht mehr öffnen. Du kannst ein neues Passwort festlegen '
-          'und dich bei Spotify, Tidal und Last.fm neu anmelden. Deine Musikbibliothek bleibt erhalten.',
+        title: Text(context.l10n.forgotPassword),
+        content: Text(
+          context.l10n.forgotPasswordText,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Anmeldungen zurücksetzen')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.resetSignIns)),
         ],
       ),
     );
@@ -105,17 +105,15 @@ class _SecretScreenState extends State<_SecretScreen> {
               Icon(_locked ? Icons.lock_outline : Icons.key_off_outlined, size: 48),
               const SizedBox(height: 16),
               Text(
-                _locked ? 'MusicHub entsperren' : 'Kein Schlüsselspeicher gefunden',
+                _locked ? context.l10n.unlockTitle : context.l10n.noKeyringTitle,
                 style: theme.textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               Text(
                 _locked
-                    ? 'Deine Anmeldungen bei Spotify, Tidal und Last.fm sind mit einem Passwort geschützt.'
-                    : 'MusicHub speichert Anmeldungen normalerweise im Schlüsselspeicher des Systems '
-                        '(GNOME Keyring oder KWallet). Der läuft hier nicht. Du kannst die Anmeldungen stattdessen '
-                        'mit einem Passwort verschlüsseln; das fragt MusicHub dann bei jedem Start ab.',
+                    ? context.l10n.unlockText
+                    : context.l10n.noKeyringText,
               ),
               const SizedBox(height: 16),
               TextField(
@@ -123,7 +121,7 @@ class _SecretScreenState extends State<_SecretScreen> {
                 obscureText: true,
                 autofocus: true,
                 enabled: !_busy,
-                decoration: const InputDecoration(labelText: 'Passwort', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: context.l10n.password, border: const OutlineInputBorder()),
                 onSubmitted: (_) => _locked ? _submit() : null,
               ),
               if (!_locked) ...[
@@ -132,7 +130,7 @@ class _SecretScreenState extends State<_SecretScreen> {
                   controller: _repeat,
                   obscureText: true,
                   enabled: !_busy,
-                  decoration: const InputDecoration(labelText: 'Passwort wiederholen', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: context.l10n.repeatPassword, border: const OutlineInputBorder()),
                   onSubmitted: (_) => _submit(),
                 ),
               ],
@@ -145,19 +143,19 @@ class _SecretScreenState extends State<_SecretScreen> {
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_locked ? 'Entsperren' : 'Passwort festlegen'),
+                    : Text(_locked ? context.l10n.unlock : context.l10n.setPassword),
               ),
               const SizedBox(height: 8),
               if (_locked)
-                TextButton(onPressed: _busy ? null : _forget, child: const Text('Passwort vergessen?'))
+                TextButton(onPressed: _busy ? null : _forget, child: Text(context.l10n.forgotPassword))
               else ...[
                 TextButton(
                   onPressed: _busy ? null : _b.useSessionOnly,
-                  child: const Text('Ohne Speichern weiter (Anmeldungen gelten bis zum Beenden)'),
+                  child: Text(context.l10n.continueWithoutSaving),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Tipp: Mit installiertem gnome-keyring (oder KWallet) braucht MusicHub kein eigenes Passwort.',
+                  context.l10n.keyringTip,
                   style: theme.textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),

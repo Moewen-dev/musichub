@@ -7,6 +7,7 @@ import '../../core/db/undo.dart';
 import '../../core/library/playlist_editor.dart';
 import '../../core/matching/match_store.dart';
 import 'tag_dialogs.dart';
+import '../../l10n/l10n.dart';
 
 /// Snackbar mit „Rückgängig“ für die zuletzt aufgezeichnete Aktion.
 void showUndoSnackBar(BuildContext context, AppServices services, String message) {
@@ -19,7 +20,7 @@ void showUndoSnackBar(BuildContext context, AppServices services, String message
       action: entry == null
           ? null
           : SnackBarAction(
-              label: 'Rückgängig',
+              label: context.l10n.undo,
               onPressed: () {
                 // Nur, wenn inzwischen nichts anderes passiert ist.
                 if (log.last?.id != entry.id) return;
@@ -37,7 +38,7 @@ void undoLastAction(BuildContext context, AppServices services) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(label == null ? 'Nichts rückgängig zu machen' : 'Rückgängig: $label'),
+      content: Text(label == null ? context.l10n.nothingToUndo : context.l10n.undoneAction(label)),
     ));
 }
 
@@ -49,7 +50,7 @@ Future<void> splitTrack(BuildContext context, AppServices services, String track
   final chosen = await showDialog<ServiceVersion>(
     context: context,
     builder: (context) => SimpleDialog(
-      title: const Text('Welche Fassung soll ein eigener Song werden?'),
+      title: Text(context.l10n.splitWhichVersion),
       children: [
         for (final v in versions)
           SimpleDialogOption(
@@ -66,7 +67,7 @@ Future<void> splitTrack(BuildContext context, AppServices services, String track
   if (chosen == null) return;
   finder.split(trackId, chosen.service, chosen.serviceTrackId);
   services.changes.notify();
-  if (context.mounted) showUndoSnackBar(context, services, '„${chosen.title}“ ist jetzt ein eigener Song');
+  if (context.mounted) showUndoSnackBar(context, services, context.l10n.splitDone(chosen.title));
 }
 
 /// Fragt einen Namen ab (neue Playlist, umbenennen). `null` = abgebrochen.
@@ -74,11 +75,11 @@ Future<String?> showNameDialog(
   BuildContext context, {
   required String title,
   String initial = '',
-  String confirm = 'Speichern',
+  String? confirm,
 }) =>
     showDialog<String>(
       context: context,
-      builder: (_) => _NameDialog(title: title, initial: initial, confirm: confirm),
+      builder: (_) => _NameDialog(title: title, initial: initial, confirm: confirm ?? context.l10n.save),
     );
 
 /// Eigener State, damit der Controller erst nach der Schließ-Animation
@@ -114,11 +115,11 @@ class _NameDialogState extends State<_NameDialog> {
         content: TextField(
           controller: _controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: context.l10n.nameLabel),
           onSubmitted: (_) => _submit(),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.cancel)),
           FilledButton(onPressed: _submit, child: Text(widget.confirm)),
         ],
       );
@@ -132,7 +133,7 @@ Future<bool> confirmDialog(BuildContext context, {required String title, require
         title: Text(title),
         content: Text(text),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.l10n.cancel)),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(action)),
         ],
       ),
@@ -147,11 +148,11 @@ Future<String?> addToPlaylist(BuildContext context, AppServices services, List<S
   final choice = await showDialog<String>(
     context: context,
     builder: (context) => SimpleDialog(
-      title: Text(trackIds.length == 1 ? 'Zu Playlist hinzufügen' : '${trackIds.length} Songs zu Playlist hinzufügen'),
+      title: Text(context.l10n.addToPlaylistTitle(trackIds.length)),
       children: [
         SimpleDialogOption(
           onPressed: () => Navigator.of(context).pop(newEntry),
-          child: const ListTile(leading: Icon(Icons.add), title: Text('Neue Playlist …')),
+          child: ListTile(leading: const Icon(Icons.add), title: Text(context.l10n.newPlaylistEllipsis)),
         ),
         for (final p in own)
           SimpleDialogOption(
@@ -159,7 +160,7 @@ Future<String?> addToPlaylist(BuildContext context, AppServices services, List<S
             child: ListTile(
               leading: const Icon(Icons.queue_music),
               title: Text(p.name),
-              subtitle: Text('${p.itemCount} Songs'),
+              subtitle: Text(context.l10n.songCount(p.itemCount)),
             ),
           ),
       ],
@@ -171,7 +172,7 @@ Future<String?> addToPlaylist(BuildContext context, AppServices services, List<S
   String playlistId;
   String name;
   if (choice == newEntry) {
-    final entered = await showNameDialog(context, title: 'Neue Playlist', confirm: 'Anlegen');
+    final entered = await showNameDialog(context, title: context.l10n.newPlaylist, confirm: context.l10n.create);
     if (entered == null) return null;
     playlistId = editor.create(entered);
     name = entered;
@@ -181,7 +182,7 @@ Future<String?> addToPlaylist(BuildContext context, AppServices services, List<S
   }
   editor.addTracks(playlistId, trackIds);
   services.changes.notify();
-  if (context.mounted) showUndoSnackBar(context, services, 'Zu „$name“ hinzugefügt');
+  if (context.mounted) showUndoSnackBar(context, services, context.l10n.addedToPlaylist(name));
   return name;
 }
 
@@ -204,18 +205,18 @@ class TrackMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
-      tooltip: 'Aktionen',
+      tooltip: context.l10n.actions,
       icon: const Icon(Icons.more_vert, size: 20),
       itemBuilder: (context) {
         final store = MatchStore(services.database);
         return [
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'add',
-            child: ListTile(leading: Icon(Icons.playlist_add), title: Text('Zu Playlist hinzufügen …')),
+            child: ListTile(leading: Icon(Icons.playlist_add), title: Text(context.l10n.addToPlaylistEllipsis)),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'tags',
-            child: ListTile(leading: Icon(Icons.sell_outlined), title: Text('Tags …')),
+            child: ListTile(leading: Icon(Icons.sell_outlined), title: Text(context.l10n.tagsEllipsis)),
           ),
           for (final s in _services)
             if (store.resolve(row.trackId, s) case final id?)
@@ -223,18 +224,18 @@ class TrackMenu extends StatelessWidget {
                 value: 'listen:$s:$id',
                 child: ListTile(
                   leading: const Icon(Icons.open_in_new),
-                  title: Text('In ${s == 'spotify' ? 'Spotify' : 'Tidal'} anhören'),
+                  title: Text(context.l10n.listenIn(s == 'spotify' ? 'Spotify' : 'Tidal')),
                 ),
               ),
           if (DuplicateFinder(services.database).versionsOf(row.trackId).length > 1)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'split',
-              child: ListTile(leading: Icon(Icons.call_split), title: Text('Aufteilen …')),
+              child: ListTile(leading: Icon(Icons.call_split), title: Text(context.l10n.splitEllipsis)),
             ),
           if (onRemove != null)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'remove',
-              child: ListTile(leading: Icon(Icons.remove_circle_outline), title: Text('Aus Playlist entfernen')),
+              child: ListTile(leading: Icon(Icons.remove_circle_outline), title: Text(context.l10n.removeFromPlaylist)),
             ),
         ];
       },
