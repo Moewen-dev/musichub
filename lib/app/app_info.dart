@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// Versionsnummer der App. Das Build-Skript setzt sie aus `pubspec.yaml`
 /// (`--dart-define=MUSICHUB_VERSION=…`), siehe `tool/release_windows.ps1`.
-const appVersion = String.fromEnvironment('MUSICHUB_VERSION', defaultValue: '0.1.0');
+const appVersion = String.fromEnvironment('MUSICHUB_VERSION', defaultValue: '0.2.0');
 
 /// `latest.json` des neuesten GitHub-Releases. GitHub leitet `latest/download`
 /// auf das jüngste Release (ohne Vorabversionen) weiter; die Release-Pipeline
