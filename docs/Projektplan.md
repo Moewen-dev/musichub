@@ -100,11 +100,13 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [x] Verständliche Fehlermeldungen (Anmeldung, HTTP-Fehler, Netz, Port belegt) in Assistent, Einstellungen und Job-Leiste
 - [ ] Screenshots für den Assistenten (`assets/setup/`, Platz ist vorbereitet)
 - [x] Build-Skripte: Windows-Installer (Inno Setup, ohne Adminrechte) + ZIP, Linux-AppImage + tar.gz
-- [ ] Installer und AppImage einmal bauen und testen (Inno Setup installieren; AppImage braucht einen Linux-Rechner)
+- [x] AppImage + tar.gz gebaut und getestet (PikaOS, Flutter 3.50.1): startet, legt Datenbank und Log an
+- [ ] Windows-Installer einmal bauen und testen (Inno Setup installieren)
 - [x] Update-Hinweis über `latest.json` (Adresse per `--dart-define`, „Später“ je Version), „Fehlerbericht exportieren“ (ohne Namen, Tokens, Pfade)
 - [ ] Passwortgeschützter Download-Bereich auf dem vServer einrichten (Anleitung: `installer/server/README.md`)
 - [x] Linux ohne Schlüsselspeicher: Passwort-Fallback (AES-256-GCM, PBKDF2), Entsperren beim Start, „Passwort vergessen“, „nur für diese Sitzung“
-- [ ] Passwort-Fallback auf echtem Linux ohne Keyring testen
+- [x] Linux ohne Keyring: App stürzte ab (`LibsecretError` → `std::terminate`), weil die Flutter-Engine eigene `_Unwind_*`-Symbole exportiert. Behoben in `linux/runner/CMakeLists.txt` (libgcc_s zuerst laden); jetzt greift der Fallback, mit Keyring unverändert
+- [ ] Passwort-Fallback ohne Keyring einmal von Hand durchklicken (einrichten, Neustart + Entsperren, „Passwort vergessen“, „nur für diese Sitzung“)
 - [ ] Test mit einer nicht-technischen Person
 - **Ergebnis:** ✅ Abnahme 5, die App kann weitergegeben werden.
 

@@ -19,6 +19,13 @@ apply_standard_settings(${BINARY_NAME})
 # Add preprocessor definitions for the application ID.
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
+# libgcc_s muss vor der Flutter-Engine geladen werden: libflutter_linux_gtk.so
+# exportiert eigene _Unwind_*-Symbole (LLVM libunwind). Gewinnen die, findet
+# eine C++-Exception in einem Plugin ihren catch-Block nicht und die App bricht
+# mit std::terminate ab – z. B. flutter_secure_storage ohne Schlüsselspeicher,
+# womit der Passwort-Fallback nie erreicht würde.
+target_link_libraries(${BINARY_NAME} PRIVATE "-Wl,--no-as-needed" gcc_s "-Wl,--as-needed")
+
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
