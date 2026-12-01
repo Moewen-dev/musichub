@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musichub/app/app_info.dart';
 import 'package:musichub/app/app_services.dart';
 import 'package:musichub/app/secret_backend.dart';
 import 'package:musichub/core/secrets/secret_store.dart';
@@ -80,7 +81,7 @@ void main() {
       scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first,
     );
     expect(find.text('Fehlerbericht exportieren'), findsOneWidget);
-    expect(find.text('Version 0.1.0'), findsOneWidget);
+    expect(find.text('Version $appVersion'), findsOneWidget);
     expect(find.text('Schlüsselspeicher des Systems'), findsOneWidget);
     await tester.ensureVisible(find.text('Einrichtungsassistent öffnen'));
     await tester.pumpAndSettle();
