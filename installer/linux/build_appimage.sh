@@ -3,19 +3,17 @@
 # Muss auf Linux laufen (x86_64), mit Flutter und den Linux-Build-Paketen
 # (clang, cmake, ninja-build, pkg-config, libgtk-3-dev, libsecret-1-dev).
 #
-#   installer/linux/build_appimage.sh [UPDATE_URL]
+#   installer/linux/build_appimage.sh
 #
-# appimagetool wird bei Bedarf nach build/tools/ geladen.
+# Die Update-Prüfung fragt standardmäßig die GitHub-Releases ab
+# (lib/app/app_info.dart). appimagetool wird bei Bedarf nach build/tools/ geladen.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-UPDATE_URL="${1:-}"
 VERSION="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml | head -1)"
 echo "MusicHub $VERSION"
 
-DEFINES=(--dart-define=MUSICHUB_VERSION="$VERSION")
-[ -n "$UPDATE_URL" ] && DEFINES+=(--dart-define=MUSICHUB_UPDATE_URL="$UPDATE_URL")
-flutter build linux --release "${DEFINES[@]}"
+flutter build linux --release --dart-define=MUSICHUB_VERSION="$VERSION"
 
 BUNDLE=build/linux/x64/release/bundle
 DIST=dist

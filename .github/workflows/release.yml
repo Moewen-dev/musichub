@@ -1,14 +1,16 @@
 # Baut alle Pakete: Android-APK, Linux (AppImage + tar.gz), Windows
 # (Installer + ZIP).
 #
-# - Tag `vX.Y.Z` pushen  → baut alles und legt ein GitHub-Release an.
+# - Tag `vX.Y.Z` pushen  → baut alles und legt ein GitHub-Release an,
+#   inklusive `latest.json` für den Update-Hinweis in der App.
 #   Die Version im Tag muss zu `version:` in pubspec.yaml passen.
+#   Ein annotierter Tag (`git tag -a v0.2.0 -m "Was neu ist"`) liefert den
+#   Text, den die App im Update-Hinweis zeigt.
 # - Manuell starten (Actions → Release → Run workflow) → baut nur,
 #   die Dateien liegen dann als Artefakte am Lauf.
 #
-# Optional unter Settings → Secrets and variables → Actions → Variables:
-#   MUSICHUB_UPDATE_URL  Adresse der latest.json auf dem vServer.
-#                         Ohne: keine Update-Prüfung in der App.
+# Die App fragt in Release-Builds von selbst
+# releases/latest/download/latest.json ab (lib/app/app_info.dart).
 name: Release
 
 on:
@@ -18,7 +20,6 @@ on:
 
 env:
   FLUTTER_VERSION: 3.50.1
-  UPDATE_URL: ${{ vars.MUSICHUB_UPDATE_URL }}
 
 permissions:
   contents: read
@@ -73,9 +74,7 @@ jobs:
           cache: true
       - name: APK bauen
         run: |
-          defines=(--dart-define=MUSICHUB_VERSION="${{ needs.version.outputs.version }}")
-          [ -n "$UPDATE_URL" ] && defines+=(--dart-define=MUSICHUB_UPDATE_URL="$UPDATE_URL")
-          flutter build apk --release "${defines[@]}"
+          flutter build apk --release --dart-define=MUSICHUB_VERSION="${{ needs.version.outputs.version }}"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/MusicHub-${{ needs.version.outputs.version }}-Android.apk"
       - name: Berechtigungen der APK prüfen
@@ -112,7 +111,7 @@ jobs:
         env:
           # Runner haben kein FUSE: appimagetool entpackt sich selbst.
           APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: bash installer/linux/build_appimage.sh "$UPDATE_URL"
+        run: bash installer/linux/build_appimage.sh
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -135,7 +134,7 @@ jobs:
         run: choco install innosetup -y --no-progress
       - name: Installer bauen
         shell: pwsh
-        run: ./tool/release_windows.ps1 -UpdateUrl "$env:UPDATE_URL"
+        run: ./tool/release_windows.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -152,10 +151,31 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Nur für die Tag-Nachricht (Text des Update-Hinweises).
+      - uses: actions/checkout@v4
+        with:
+          path: src
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: latest.json für den Update-Hinweis
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          git -C src fetch --quiet --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          # Nur annotierte Tags haben eine eigene Nachricht; sonst ohne Text.
+          notes=""
+          if [ "$(git -C src cat-file -t "$GITHUB_REF_NAME")" = "tag" ]; then
+            notes="$(git -C src tag -l --format='%(contents:subject)%0a%0a%(contents:body)' "$GITHUB_REF_NAME")"
+          fi
+          jq -n \
+            --arg version "$VERSION" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" \
+            --arg notes "$notes" \
+            '{version: $version, url: $url} + (if $notes == "" then {} else {notes: $notes} end)' \
+            > dist/latest.json
+          cat dist/latest.json
       - name: Release anlegen
         env:
           GH_TOKEN: ${{ github.token }}

@@ -2,22 +2,12 @@
 .SYNOPSIS
   Baut MusicHub für Windows: Release-Build, ZIP zum Entpacken und (falls Inno
   Setup installiert ist) den Installer. Ergebnis landet in dist\.
-
-.PARAMETER UpdateUrl
-  Adresse der latest.json auf dem vServer, z. B.
-  https://example.org/musichub/latest.json. Ohne Angabe: keine Update-Prüfung.
-
-.PARAMETER DownloadUrl
-  Link, den latest.json als Download-Seite nennt (passwortgeschützter Bereich).
+  Die Update-Prüfung fragt standardmäßig die GitHub-Releases ab
+  (lib/app/app_info.dart); die latest.json legt die Release-Pipeline an.
 
 .EXAMPLE
-  .\tool\release_windows.ps1 -UpdateUrl https://example.org/musichub/latest.json -DownloadUrl https://example.org/musichub/
+  .\tool\release_windows.ps1
 #>
-param(
-  [string]$UpdateUrl = '',
-  [string]$DownloadUrl = '',
-  [string]$Notes = ''
-)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -28,10 +18,7 @@ if (-not $line) { throw 'Keine Version in pubspec.yaml gefunden' }
 $version = ($line.Matches[0].Groups[1].Value -split '\+')[0]
 Write-Host "MusicHub $version"
 
-$defines = @("--dart-define=MUSICHUB_VERSION=$version")
-if ($UpdateUrl) { $defines += "--dart-define=MUSICHUB_UPDATE_URL=$UpdateUrl" }
-
-flutter build windows --release @defines
+flutter build windows --release "--dart-define=MUSICHUB_VERSION=$version"
 if ($LASTEXITCODE -ne 0) { throw 'flutter build windows fehlgeschlagen' }
 
 $release = Join-Path $root 'build\windows\x64\runner\Release'
@@ -64,8 +51,4 @@ if ($iscc) {
   Write-Warning 'Inno Setup 6 nicht gefunden: nur ZIP erstellt (https://jrsoftware.org/isdl.php).'
 }
 
-# latest.json zum Hochladen auf den vServer.
-$latest = [ordered]@{ version = $version; url = $(if ($DownloadUrl) { $DownloadUrl } else { 'https://…/musichub/' }) }
-if ($Notes) { $latest.notes = $Notes }
-$latest | ConvertTo-Json | Out-File -Encoding utf8 (Join-Path $dist 'latest.json')
 Write-Host "Fertig. Dateien in $dist"

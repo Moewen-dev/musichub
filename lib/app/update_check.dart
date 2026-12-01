@@ -4,10 +4,11 @@ import 'dart:io';
 import '../core/db/app_database.dart';
 import '../core/log/app_logger.dart';
 
-/// Inhalt der `latest.json` auf dem vServer (Pflichtenheft Kap. 11):
+/// Inhalt der `latest.json`, die die Release-Pipeline an jedes GitHub-Release
+/// hängt (siehe `.github/workflows/release.yml`):
 ///
 /// ```json
-/// {"version": "0.2.0", "url": "https://…/downloads/", "notes": "Was neu ist"}
+/// {"version": "0.2.0", "url": "https://github.com/…/releases/tag/v0.2.0", "notes": "Was neu ist"}
 /// ```
 class UpdateInfo {
   const UpdateInfo({required this.version, required this.url, this.notes});
