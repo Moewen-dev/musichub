@@ -101,10 +101,10 @@ Aufwand: **S** ≈ 1–2 Abende, **M** ≈ 1 Wochenende, **L** ≈ 2–3 Wochene
 - [ ] Screenshots für den Assistenten (`assets/setup/`, Platz ist vorbereitet)
 - [x] Build-Skripte: Windows-Installer (Inno Setup, ohne Adminrechte) + ZIP, Linux-AppImage + tar.gz
 - [x] AppImage + tar.gz gebaut und getestet (PikaOS, Flutter 3.50.1): startet, legt Datenbank und Log an
-- [ ] Windows-Installer einmal bauen und testen (Inno Setup installieren)
+- [ ] Windows-Installer auf einem echten Windows testen (gebaut wird er seit v0.1.0 in der Pipeline)
 - [x] Update-Hinweis über `latest.json` („Später“ je Version), „Fehlerbericht exportieren“ (ohne Namen, Tokens, Pfade)
 - [x] ~~Download-Bereich auf dem vServer~~ → Verteilung über öffentliche GitHub-Releases: Pipeline hängt `latest.json` an jedes Release, Release-Builds fragen `releases/latest/download/latest.json` ab
-- [ ] Erstes Release taggen (`git tag -a v0.1.0 -m "…"`) und Update-Hinweis mit einer älteren Version prüfen
+- [x] Erstes Release v0.1.0 über die Pipeline (APK, AppImage, tar.gz, Setup.exe, ZIP, `latest.json`); Build mit Version 0.0.9 erkennt das Update
 - [x] Linux ohne Schlüsselspeicher: Passwort-Fallback (AES-256-GCM, PBKDF2), Entsperren beim Start, „Passwort vergessen“, „nur für diese Sitzung“
 - [x] Linux ohne Keyring: App stürzte ab (`LibsecretError` → `std::terminate`), weil die Flutter-Engine eigene `_Unwind_*`-Symbole exportiert. Behoben in `linux/runner/CMakeLists.txt` (libgcc_s zuerst laden); jetzt greift der Fallback, mit Keyring unverändert
 - [ ] Passwort-Fallback ohne Keyring einmal von Hand durchklicken (einrichten, Neustart + Entsperren, „Passwort vergessen“, „nur für diese Sitzung“)
